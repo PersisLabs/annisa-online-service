@@ -20,4 +20,6 @@ public interface DaerahRepository extends JpaRepository<Daerah, String> {
     Page<Daerah> findAll(Pageable pageable);
 
     Optional<Daerah> findBykdPd(String id);
+
+    long countByKdPw(String kdPw);
 }

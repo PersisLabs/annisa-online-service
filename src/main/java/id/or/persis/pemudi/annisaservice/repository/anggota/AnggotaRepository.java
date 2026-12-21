@@ -47,4 +47,21 @@ public interface AnggotaRepository extends JpaRepository<Anggota, String>, JpaSp
             "LEFT JOIN FETCH a.jenjangPendidikan " +
             "WHERE a.deletedAt IS NULL")
     List<Anggota> findAllWithRelationshipsForExport();
+
+    /** Jumlah anggota aktif per kode PW/PD/PC: [kode, jumlah]. */
+    @Query("select a.pw.kdPw, count(a) from Anggota a where a.deletedAt is null and a.pw is not null group by a.pw.kdPw")
+    List<Object[]> hitungAktifPerPw();
+
+    @Query("select a.pd.kdPd, count(a) from Anggota a where a.deletedAt is null and a.pd is not null group by a.pd.kdPd")
+    List<Object[]> hitungAktifPerPd();
+
+    @Query("select a.pc.kdPc, count(a) from Anggota a where a.deletedAt is null and a.pc is not null group by a.pc.kdPc")
+    List<Object[]> hitungAktifPerPc();
+
+    /** Semua anggota (termasuk yang di tempat sampah) yang masih merujuk pimpinan ini lewat FK. */
+    long countByPwKdPw(String kdPw);
+
+    long countByPdKdPd(String kdPd);
+
+    long countByPcKdPc(String kdPc);
 }

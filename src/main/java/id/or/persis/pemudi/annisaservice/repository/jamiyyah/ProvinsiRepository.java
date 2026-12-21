@@ -1,5 +1,8 @@
 package id.or.persis.pemudi.annisaservice.repository.jamiyyah;
 
+import id.or.persis.pemudi.annisaservice.dto.master.OpsiDto;
+import java.util.List;
+import org.springframework.data.jpa.repository.Query;
 import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Provinsi;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,5 +16,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * Time: 11.13
  */
 public interface ProvinsiRepository extends JpaRepository<Provinsi, String> {
-}
 
+    @Query("select new id.or.persis.pemudi.annisaservice.dto.master.OpsiDto(p.id, p.namaProvinsi) from Provinsi p order by p.namaProvinsi")
+    List<OpsiDto> opsi();
+}

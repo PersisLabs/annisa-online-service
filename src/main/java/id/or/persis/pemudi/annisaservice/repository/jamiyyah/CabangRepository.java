@@ -20,4 +20,6 @@ public interface CabangRepository extends JpaRepository<Cabang, String> {
     Optional<Cabang> findBykdPc(String kd);
 
     Page<Cabang> findAll(Pageable pageable);
+
+    long countByKdPd(String kdPd);
 }

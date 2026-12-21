@@ -49,6 +49,10 @@ public class Cabang implements Serializable {
     @Column(name = "nama_pc", nullable = false)
     private String namaPc;
 
+    /** Kode induk (kd_pd); kolom NOT NULL di tabel. */
+    @Column(name = "kd_pd", nullable = false)
+    private String kdPd;
+
     @Column(name = "diresmikan")
     @JsonDeserialize(using = LocalDateDeserializer.class)
     @JsonSerialize(using = LocalDateSerializer.class)

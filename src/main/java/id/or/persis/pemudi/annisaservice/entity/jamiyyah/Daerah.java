@@ -49,6 +49,10 @@ public class Daerah implements Serializable {
     @Column(name = "nama_pd", nullable = false)
     private String namaPd;
 
+    /** Kode induk (kd_pw); kolom NOT NULL di tabel. */
+    @Column(name = "kd_pw", nullable = false)
+    private String kdPw;
+
     @Column(name = "diresmikan")
     @JsonDeserialize(using = LocalDateDeserializer.class)
     @JsonSerialize(using = LocalDateSerializer.class)

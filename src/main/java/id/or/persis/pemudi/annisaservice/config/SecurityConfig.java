@@ -55,6 +55,8 @@ public class SecurityConfig {
                                 "/swagger-ui", "/swagger-ui/**", "/swagger-ui.html",
                                 "/actuator/**",
                                 "/api/v1/auth/login").permitAll()
+                        // Master wilayah & PW/PD/PC dibaca publik untuk dropdown formulir pendaftaran.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/wilayah/**", "/api/v1/jamiyyah/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
