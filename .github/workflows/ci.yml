@@ -1,4 +1,4 @@
-name: CI
+name: Build, Test & Deploy (Dev)
 
 # Satu workflow untuk CI dan CD dev:
 #   flyway -> build (test, JAR) -> docker (image ke Amazon ECR Jakarta annisa-online-service:<github.run_number>)
