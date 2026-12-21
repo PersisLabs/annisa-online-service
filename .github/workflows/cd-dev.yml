@@ -1,0 +1,89 @@
+name: CD Dev
+
+# Deploy ke server dev setelah CI di main sukses (atau manual dari tab Actions).
+# Secret di environment "dev":
+#   DEV_SSH_HOST, DEV_SSH_USER, DEV_SSH_KEY (kunci deploy, forced command ke deploy-dev.sh), DEV_SSH_KNOWN_HOSTS
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Jangan pernah membatalkan deploy yang sedang berjalan (bisa terhenti di tengah migrasi Flyway).
+concurrency:
+  group: cd-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy:
+    name: Deploy ke dev
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+    timeout-minutes: 20
+    steps:
+      - name: Tentukan run CI & commit
+        id: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WR_ID: ${{ github.event.workflow_run.id }}
+          WR_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ -n "$WR_ID" ]; then
+            run_id="$WR_ID"; sha="$WR_SHA"
+          else
+            # Manual: pakai run CI push terakhir yang sukses di main
+            read -r run_id sha < <(gh run list -R "$REPO" --workflow CI --branch main --event push --status success \
+              --limit 1 --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+          fi
+          [ -n "$run_id" ] && [ -n "$sha" ] || { echo "Run CI sukses tidak ditemukan"; exit 1; }
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploy ${sha:0:7} dari run CI $run_id" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout (Dockerfile pada commit yang sama)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.src.outputs.sha }}
+          sparse-checkout: docker
+
+      - name: Ambil JAR dari run CI
+        uses: actions/download-artifact@v8
+        with:
+          name: annisa-online-service-jar
+          run-id: ${{ steps.src.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: dist
+
+      - name: Siapkan SSH
+        env:
+          SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      - name: Kirim & deploy
+        env:
+          HOST: ${{ secrets.DEV_SSH_HOST }}
+          USER_NAME: ${{ secrets.DEV_SSH_USER }}
+          SHA: ${{ steps.src.outputs.sha }}
+        run: |
+          set -- dist/*.jar; jar="$1"
+          mkdir pkg && cp "$jar" pkg/app.jar && cp docker/Dockerfile pkg/Dockerfile
+          tar -C pkg -cz app.jar Dockerfile | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 -o ConnectTimeout=20 "$USER_NAME@$HOST" "$SHA"
+
+      - name: Bersihkan kunci
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

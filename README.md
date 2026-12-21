@@ -1,6 +1,7 @@
 # Annisa Online Service
 
 [![CI](https://github.com/PersisLabs/annisa-online-service/actions/workflows/ci.yml/badge.svg)](https://github.com/PersisLabs/annisa-online-service/actions/workflows/ci.yml)
+[![CD Dev](https://github.com/PersisLabs/annisa-online-service/actions/workflows/cd-dev.yml/badge.svg)](https://github.com/PersisLabs/annisa-online-service/actions/workflows/cd-dev.yml)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen.svg)
 ![Java](https://img.shields.io/badge/Java-25-orange.svg)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)
@@ -20,6 +21,7 @@ organizational data, and performance tracking. Built with love using Spring Boot
 - [Running the Application](#running-the-application)
 - [API Documentation](#api-documentation)
 - [Database Migration](#database-migration)
+- [Deployment (Dev)](#deployment-dev)
 - [Testing](#testing)
 - [Project Structure](#project-structure)
 - [Built With](#built-with)
@@ -262,6 +264,22 @@ mvn flyway:info      # Show migration status
 mvn flyway:validate  # Validate migrations
 mvn flyway:clean     # Clean database (use with caution!)
 ```
+
+## Deployment (Dev)
+
+Setiap push ke `main` yang lolos workflow **CI** otomatis dideploy ke server dev oleh workflow **CD Dev**
+(`.github/workflows/cd-dev.yml`). Deploy manual: tab *Actions* → *CD Dev* → *Run workflow* (memakai run CI sukses terakhir).
+
+1. CD mengambil artifact JAR dari run CI, mengemasnya bersama `docker/Dockerfile`, lalu mengirimnya lewat SSH.
+2. Kunci SSH deploy di server dibatasi *forced command* ke `scripts/deploy-dev.sh` (tanpa shell, pty, maupun forwarding).
+3. `deploy-dev.sh` di server: membangun image `annisa-online-service:<sha>`, membackup database, mengganti
+   `TAG_NUMBER` di `.env`, menjalankan `docker compose up -d`, lalu menunggu `/actuator/health` = 200.
+   Bila tidak sehat, otomatis kembali ke image sebelumnya (migrasi Flyway tidak dibatalkan; pulihkan dari backup bila perlu).
+   Lima image dan sepuluh backup terakhir disimpan; riwayat ada di `deploy.log`.
+
+Secret ada di GitHub environment `dev`: `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS`.
+Jika `scripts/deploy-dev.sh` berubah, salin ulang ke `~/annisa-service/deploy-dev.sh` di server (forced command
+tidak bisa memperbarui dirinya sendiri).
 
 ## Testing
 
