@@ -1,7 +1,6 @@
 # Annisa Online Service
 
 [![CI](https://github.com/PersisLabs/annisa-online-service/actions/workflows/ci.yml/badge.svg)](https://github.com/PersisLabs/annisa-online-service/actions/workflows/ci.yml)
-[![CD Dev](https://github.com/PersisLabs/annisa-online-service/actions/workflows/cd-dev.yml/badge.svg)](https://github.com/PersisLabs/annisa-online-service/actions/workflows/cd-dev.yml)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen.svg)
 ![Java](https://img.shields.io/badge/Java-25-orange.svg)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)
@@ -267,8 +266,8 @@ mvn flyway:clean     # Clean database (use with caution!)
 
 ## Deployment (Dev)
 
-Setiap push ke `main` yang lolos workflow **CI** diproses workflow **CD Dev** (`.github/workflows/cd-dev.yml`).
-Jalankan manual: tab *Actions* → *CD Dev* → *Run workflow* (memakai run CI sukses terakhir).
+CI dan CD ada dalam satu workflow (`.github/workflows/ci.yml`): `flyway` → `build` (test + JAR) → `docker` → `deploy-dev`.
+Job `docker` dan `deploy-dev` hanya berjalan untuk push ke `main` atau *Run workflow* manual di `main`.
 
 **Image:** JAR hasil CI dibangun menjadi image dan di-push ke Docker Hub
 `hendisantika/annisa-online-service:<nomor-run>` (tag = `github.run_number`), hanya bila secret repo

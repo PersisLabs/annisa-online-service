@@ -1,5 +1,12 @@
 name: CI
 
+# Satu workflow untuk CI dan CD dev:
+#   flyway -> build (test, JAR) -> docker (image ke Docker Hub hendisantika/annisa-online-service:<github.run_number>)
+#   -> deploy-dev (VPN WireGuard + SSH forced command scripts/deploy-dev.sh di server dev).
+# docker & deploy-dev hanya untuk push ke main atau workflow_dispatch di main.
+# Secret repo: DOCKERHUB_USERNAME, DOCKERHUB_TOKEN (tanpa itu image hanya dibangun, deploy dilewati).
+# Environment "dev": secret DEV_SSH_HOST, DEV_SSH_USER, DEV_SSH_KEY, DEV_SSH_KNOWN_HOSTS,
+#                    DEV_WG_PRIVATE_KEY, DEV_WG_ADDRESS (peer gha-annisa-online-service-dev di wg-portal).
 on:
   push:
     branches: [main]
@@ -10,12 +17,17 @@ on:
     - cron: "0 22 * * *"
   workflow_dispatch:
 
+# Hanya run PR yang dibatalkan oleh push baru; run main tidak pernah diputus di tengah push image atau deploy
+# (job deploy punya antrean sendiri).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  IMAGE: hendisantika/annisa-online-service
 
 jobs:
   flyway:
@@ -70,9 +82,148 @@ jobs:
         run: ./mvnw -B -ntp verify
 
       - name: Upload JAR
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@v7
         with:
           name: annisa-online-service-jar
           path: target/*.jar
           retention-days: 7
+
+  docker:
+    name: Docker image
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PUSH: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+    outputs:
+      pushed: ${{ env.PUSH }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: docker
+
+      - name: Ambil JAR
+        uses: actions/download-artifact@v8
+        with:
+          name: annisa-online-service-jar
+          path: dist
+
+      - name: Login Docker Hub
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build (dan push) image
+        env:
+          TAG: ${{ github.run_number }}
+        run: |
+          set -- dist/*.jar; jar="$1"
+          mkdir pkg && cp "$jar" pkg/app.jar && cp docker/Dockerfile pkg/Dockerfile
+          docker build --pull --build-arg JAR_FILE=app.jar \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:$TAG" pkg
+          if [ "$PUSH" = "true" ]; then
+            docker push "$IMAGE:$TAG"
+            echo "Image di-push: \`$IMAGE:$TAG\` (commit ${GITHUB_SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Secret DOCKERHUB_USERNAME / DOCKERHUB_TOKEN belum diisi; image hanya dibangun, tidak di-push dan tidak dideploy."
+          fi
+
+  deploy-dev:
+    name: Deploy ke dev
+    needs: docker
+    if: needs.docker.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+    timeout-minutes: 15
+    concurrency:
+      # Satu key peer WireGuard hanya boleh aktif dari satu runner; deploy diantrekan, tidak pernah dibatalkan.
+      group: wg-peer-gha-annisa-online-service-dev
+      cancel-in-progress: false
+    steps:
+      # SSH server dev hanya menerima koneksi dari gateway VPN WireGuard tim (103.94.239.211),
+      # interface wg1 "PERSIS Labs DEV" (10.98.0.0/24) di wg-portal vpn.mnet.web.id.
+      # Runner masuk VPN sebagai peer gha-annisa-online-service-dev; split tunnel: hanya gateway dan server dev lewat wg0.
+      - name: Cek konfigurasi VPN
+        id: vpn
+        env:
+          WG_PRIVATE_KEY: ${{ secrets.DEV_WG_PRIVATE_KEY }}
+          WG_ADDRESS: ${{ secrets.DEV_WG_ADDRESS }}
+        run: |
+          if [ -z "$WG_PRIVATE_KEY" ] || [ -z "$WG_ADDRESS" ]; then
+            echo "::warning::Secret DEV_WG_PRIVATE_KEY / DEV_WG_ADDRESS belum diisi (peer gha-annisa-online-service-dev di wg-portal); deploy dilewati, image tetap ada di Docker Hub."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sambungkan WireGuard VPN
+        if: steps.vpn.outputs.ok == 'true'
+        env:
+          WG_PRIVATE_KEY: ${{ secrets.DEV_WG_PRIVATE_KEY }}
+          WG_ADDRESS: ${{ secrets.DEV_WG_ADDRESS }}
+          DEV_HOST: ${{ secrets.DEV_SSH_HOST }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq wireguard-tools > /dev/null
+          sudo install -d -m 700 /etc/wireguard
+          {
+            echo "[Interface]"
+            echo "PrivateKey = $WG_PRIVATE_KEY"
+            echo "Address = $WG_ADDRESS"
+            echo
+            echo "[Peer]"
+            echo "PublicKey = w02zY+Yge8bV+5kuZRKF2P5Jy2UphSvuk/lEIG9/qy8="
+            echo "Endpoint = 103.94.239.211:51821"
+            echo "AllowedIPs = 10.98.0.1/32, $DEV_HOST/32"
+            echo "PersistentKeepalive = 25"
+          } | sudo tee /etc/wireguard/wg0.conf > /dev/null
+          sudo chmod 600 /etc/wireguard/wg0.conf
+          sudo wg-quick up wg0
+          for attempt in $(seq 1 10); do
+            if ping -c 1 -W 2 10.98.0.1 > /dev/null 2>&1; then echo "WireGuard tersambung."; break; fi
+            [ "$attempt" -eq 10 ] && { echo "::error::WireGuard gagal tersambung ke gateway 103.94.239.211:51821."; exit 1; }
+            sleep 2
+          done
+          if ! grep -q "dev wg0" <<< "$(ip route get "$DEV_HOST")"; then
+            echo "::error::Rute ke server dev tidak lewat WireGuard."
+            exit 1
+          fi
+
+      - name: Siapkan SSH
+        if: steps.vpn.outputs.ok == 'true'
+        env:
+          SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy annisa-online-service:${{ github.run_number }}
+        if: steps.vpn.outputs.ok == 'true'
+        # Forced command deploy-dev.sh: hanya menerima "<nomor-run>", menarik image dari Docker Hub,
+        # backup DB, menjalankan ulang container dan rollback otomatis bila tidak sehat.
+        env:
+          HOST: ${{ secrets.DEV_SSH_HOST }}
+          USER_NAME: ${{ secrets.DEV_SSH_USER }}
+          TAG: ${{ github.run_number }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 -o ConnectTimeout=20 "$USER_NAME@$HOST" "$TAG"
+          echo "Deploy dev: annisa-online-service:$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Putuskan VPN dan hapus kunci
+        if: always()
+        run: |
+          rm -f ~/.ssh/deploy_key
+          if ip link show wg0 > /dev/null 2>&1; then sudo wg-quick down wg0; fi
+          sudo rm -f /etc/wireguard/wg0.conf
