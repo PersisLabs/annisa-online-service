@@ -94,7 +94,7 @@ public class RiwayatService {
             return ps;
         }, key);
         long id = Objects.requireNonNull(key.getKey(), "id baru").longValue();
-        setelahUbah(j, a);
+        setelahUbah(j, a, false);
         return satu(j, a, id);
     }
 
@@ -121,7 +121,7 @@ public class RiwayatService {
         if (n == 0) {
             throw tidakAda(j);
         }
-        setelahUbah(j, a);
+        setelahUbah(j, a, false);
         return satu(j, a, id);
     }
 
@@ -136,7 +136,7 @@ public class RiwayatService {
         if (n == 0) {
             throw tidakAda(j);
         }
-        setelahUbah(j, a);
+        setelahUbah(j, a, true);
     }
 
     // ------------------------------------------------------------------ akses
@@ -223,14 +223,22 @@ public class RiwayatService {
         });
     }
 
-    /** Pengaderan menentukan level pengaderan anggota: ambil jenjang tertinggi yang masih tercatat. */
-    private void setelahUbah(JenisRiwayat j, Anggota a) {
+    private static final String LEVEL_RIWAYAT = "(select max(case level_tafiq when 'PRAMARUF' then 0 when 'MARUF' then 1 "
+            + "when 'PKP' then 2 when 'TAM' then 3 end) from t_anggota_tafiq where id_anggota = ? and deleted_at is null)";
+
+    /**
+     * Sinkronkan level pengaderan anggota dengan riwayatnya. Banyak anggota punya level tanpa riwayat (data lama),
+     * jadi menambah/mengubah riwayat tidak pernah menurunkan level, dan menghapus hanya menghitung ulang bila
+     * masih ada riwayat tersisa.
+     */
+    private void setelahUbah(JenisRiwayat j, Anggota a, boolean hapus) {
         if (j != JenisRiwayat.TAFIQ) {
             return;
         }
-        jdbc.update("update t_anggota set level_tafiq = coalesce((select max(case level_tafiq when 'PRAMARUF' then 0 "
-                + "when 'MARUF' then 1 when 'PKP' then 2 when 'TAM' then 3 end) from t_anggota_tafiq "
-                + "where id_anggota = ? and deleted_at is null), 0) where id_anggota = ?", a.getId(), a.getId());
+        String sql = hapus
+                ? "update t_anggota set level_tafiq = coalesce(" + LEVEL_RIWAYAT + ", level_tafiq) where id_anggota = ?"
+                : "update t_anggota set level_tafiq = greatest(level_tafiq, coalesce(" + LEVEL_RIWAYAT + ", 0)) where id_anggota = ?";
+        jdbc.update(sql, a.getId(), a.getId());
     }
 
     private static BusinessException tidakAda(JenisRiwayat j) {

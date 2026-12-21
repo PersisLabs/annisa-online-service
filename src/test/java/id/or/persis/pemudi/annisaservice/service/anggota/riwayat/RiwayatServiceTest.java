@@ -183,7 +183,7 @@ class RiwayatServiceTest {
         service.hapus(admin, "21.0101", JenisRiwayat.TAFIQ, 5);
         verify(jdbc).update(eq("update t_anggota_tafiq set deleted_at = ? where id_tafiq = ? and id_anggota = ? and deleted_at is null"),
                 any(Object[].class));
-        verify(jdbc).update(org.mockito.ArgumentMatchers.startsWith("update t_anggota set level_tafiq"), any(Object[].class));
+        verify(jdbc).update(org.mockito.ArgumentMatchers.startsWith("update t_anggota set level_tafiq = coalesce("), any(Object[].class));
     }
 
     @Test
