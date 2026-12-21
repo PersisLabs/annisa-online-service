@@ -1,4 +1,4 @@
-FROM bellsoft/liberica-openjdk-debian:25
+FROM bellsoft/liberica-openjdk-debian:27
 LABEL maintainer="hendisantika@yahoo.co.id"
 VOLUME /tmp
 EXPOSE 8080
