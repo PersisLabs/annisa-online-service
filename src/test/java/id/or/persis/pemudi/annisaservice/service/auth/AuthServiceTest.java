@@ -133,7 +133,10 @@ class AuthServiceTest {
     private static void assertStatus(Runnable aksi, HttpStatus status) {
         assertThatThrownBy(aksi::run)
                 .isInstanceOf(BusinessException.class)
-                .extracting(e -> ((BusinessException) e).getHttpStatus())
-                .isEqualTo(status);
+                .satisfies(e -> {
+                    assertThat(((BusinessException) e).getHttpStatus()).isEqualTo(status);
+                    // GlobalException memakai getMessage() sebagai errors[0] yang dibaca frontend.
+                    assertThat(e.getMessage()).isNotBlank();
+                });
     }
 }

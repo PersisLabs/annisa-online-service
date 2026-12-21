@@ -71,16 +71,16 @@ public class AuthService {
         boolean cocok = passwordEncoder.matches(request.getPassword(), hash);
         if (login == null || !cocok) {
             log.warn("Login gagal untuk NPA {}", request.getNpa());
-            throw new BusinessException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "", PESAN_SALAH);
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", PESAN_SALAH);
         }
         if (!Objects.equals(login.getStatusAktif(), 1)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "AKUN_NONAKTIF", "", PESAN_NONAKTIF);
+            throw new BusinessException(HttpStatus.FORBIDDEN, "AKUN_NONAKTIF", PESAN_NONAKTIF);
         }
         if (!Objects.equals(login.getEmailConfirm(), 1)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "BELUM_AKTIVASI", "", PESAN_BELUM_AKTIVASI);
+            throw new BusinessException(HttpStatus.FORBIDDEN, "BELUM_AKTIVASI", PESAN_BELUM_AKTIVASI);
         }
         if ("BELUM_BAYAR".equals(login.getAnggota().getStatusHer())) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "BELUM_HEREGISTRASI", "", PESAN_BELUM_HER);
+            throw new BusinessException(HttpStatus.FORBIDDEN, "BELUM_HEREGISTRASI", PESAN_BELUM_HER);
         }
 
         LoginResponse profil = profil(login);
@@ -101,10 +101,10 @@ public class AuthService {
     public void changePassword(String npa, ChangePasswordRequest request) {
         Login login = cariLogin(npa);
         if (!passwordEncoder.matches(request.getOldPassword(), login.getPassword())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_LAMA_SALAH", "", "Kata sandi lama salah.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_LAMA_SALAH", "Kata sandi lama salah.");
         }
         if (request.getOldPassword().equals(request.getNewPassword())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_SAMA", "",
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "PASSWORD_SAMA",
                     "Kata sandi baru harus berbeda dari kata sandi lama.");
         }
         login.setPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -114,7 +114,7 @@ public class AuthService {
 
     private Login cariLogin(String npa) {
         return loginRepository.findByAnggotaNpa(npa)
-                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "USER_NOT_FOUND", "",
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "USER_NOT_FOUND",
                         "Sesi tidak valid, silakan login kembali."));
     }
 
