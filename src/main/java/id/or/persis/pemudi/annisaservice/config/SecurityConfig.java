@@ -56,7 +56,7 @@ public class SecurityConfig {
                                 "/actuator/**",
                                 "/api/v1/auth/login").permitAll()
                         // Master wilayah & PW/PD/PC dibaca publik untuk dropdown formulir pendaftaran.
-                        .requestMatchers(HttpMethod.GET, "/api/v1/wilayah/**", "/api/v1/jamiyyah/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/wilayah/**", "/api/v1/jamiyyah/**", "/api/v1/master/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

@@ -1,14 +1,18 @@
 package id.or.persis.pemudi.annisaservice.specification;
 
+import id.or.persis.pemudi.annisaservice.dto.anggota.AnggotaFilter;
+import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
 import id.or.persis.pemudi.annisaservice.entity.anggota.Anggota;
-import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.GolDarah;
-import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.StatusAktif;
-import id.or.persis.pemudi.annisaservice.service.anggota.StatusMerital;
+import id.or.persis.pemudi.annisaservice.service.auth.CakupanResolver;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * JPA Specification for Anggota entity filtering
@@ -22,85 +26,106 @@ import java.util.List;
  */
 public class AnggotaSpecification {
 
-    /**
-     * Build dynamic specification based on filter parameters
-     *
-     * @param npa           Nomor Pokok Anggota (exact match)
-     * @param nama          Member name (partial match, case-insensitive)
-     * @param statusMerital Marital status
-     * @param golDarah      Blood type
-     * @param email         Email (partial match, case-insensitive)
-     * @param noTelpon      Phone number (partial match)
-     * @param statusAktif   Active status
-     * @param levelPkp      PKP Level
-     * @return Specification for filtering
-     */
-    public static Specification<Anggota> withFilters(
-            String npa,
-            String nama,
-            StatusMerital statusMerital,
-            GolDarah golDarah,
-            String email,
-            String noTelpon,
-            StatusAktif statusAktif,
-            Short levelPkp
-    ) {
-        return (root, query, criteriaBuilder) -> {
-            List<Predicate> predicates = new ArrayList<>();
+    private static final char ESCAPE = '\\';
 
-            // Always filter out deleted records
-            predicates.add(criteriaBuilder.isNull(root.get("deletedAt")));
+    private AnggotaSpecification() {
+    }
 
-            // Filter by NPA (exact match)
-            if (npa != null && !npa.trim().isEmpty()) {
-                predicates.add(criteriaBuilder.equal(root.get("npa"), npa.trim()));
+    /** Anggota yang belum dihapus, disaring sesuai {@code filter}. */
+    public static Specification<Anggota> aktif(AnggotaFilter filter) {
+        AnggotaFilter f = filter == null ? AnggotaFilter.kosong() : filter;
+        return (root, query, cb) -> {
+            List<Predicate> p = new ArrayList<>();
+            p.add(cb.isNull(root.get("deletedAt")));
+            if (ada(f.npa())) {
+                p.add(cb.like(root.get("npa"), escape(f.npa().trim()) + "%", ESCAPE));
             }
-
-            // Filter by nama (partial match, case-insensitive)
-            if (nama != null && !nama.trim().isEmpty()) {
-                predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.lower(root.get("nama")),
-                        "%" + nama.trim().toLowerCase() + "%"
-                ));
+            if (ada(f.nama())) {
+                p.add(mengandung(cb, root.get("nama"), f.nama()));
             }
-
-            // Filter by statusMerital
-            if (statusMerital != null) {
-                predicates.add(criteriaBuilder.equal(root.get("statusMerital"), statusMerital));
+            if (ada(f.email())) {
+                p.add(mengandung(cb, root.get("email"), f.email()));
             }
-
-            // Filter by golDarah
-            if (golDarah != null) {
-                predicates.add(criteriaBuilder.equal(root.get("golDarah"), golDarah));
+            if (ada(f.noTelpon())) {
+                p.add(cb.like(root.get("noTelpon"), "%" + escape(f.noTelpon().trim()) + "%", ESCAPE));
             }
-
-            // Filter by email (partial match, case-insensitive)
-            if (email != null && !email.trim().isEmpty()) {
-                predicates.add(criteriaBuilder.like(
-                        criteriaBuilder.lower(root.get("email")),
-                        "%" + email.trim().toLowerCase() + "%"
-                ));
+            if (f.statusMerital() != null) {
+                p.add(cb.equal(root.get("statusMerital"), f.statusMerital()));
             }
-
-            // Filter by noTelpon (partial match)
-            if (noTelpon != null && !noTelpon.trim().isEmpty()) {
-                predicates.add(criteriaBuilder.like(
-                        root.get("noTelpon"),
-                        "%" + noTelpon.trim() + "%"
-                ));
+            if (f.golDarah() != null) {
+                p.add(cb.equal(root.get("golDarah"), f.golDarah()));
             }
-
-            // Filter by statusAktif
-            if (statusAktif != null) {
-                predicates.add(criteriaBuilder.equal(root.get("statusAktif"), statusAktif));
+            if (f.statusAktif() != null) {
+                p.add(cb.equal(root.get("statusAktif"), f.statusAktif()));
             }
-
-            // Filter by levelPkp
-            if (levelPkp != null) {
-                predicates.add(criteriaBuilder.equal(root.get("levelPkp"), levelPkp));
+            if (f.levelPkp() != null) {
+                p.add(cb.equal(root.get("levelPkp"), f.levelPkp()));
             }
-
-            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+            if (f.jenisKeanggotaan() != null) {
+                p.add(cb.equal(root.get("jenisKeanggotaan"), f.jenisKeanggotaan()));
+            }
+            if (ada(f.statusHer())) {
+                p.add(cb.equal(root.get("statusHer"), f.statusHer().trim().toUpperCase(Locale.ROOT)));
+            }
+            if (ada(f.pw())) {
+                p.add(cb.equal(root.get("pw").get("kdPw"), f.pw().trim()));
+            }
+            if (ada(f.pd())) {
+                p.add(cb.equal(root.get("pd").get("kdPd"), f.pd().trim()));
+            }
+            if (ada(f.pc())) {
+                p.add(cb.equal(root.get("pc").get("kdPc"), f.pc().trim()));
+            }
+            return cb.and(p.toArray(new Predicate[0]));
         };
+    }
+
+    /** Anggota di tempat sampah, opsional dicari dari nama atau awalan NPA. */
+    public static Specification<Anggota> terhapus(String cari) {
+        return (root, query, cb) -> {
+            Predicate dihapus = cb.isNotNull(root.get("deletedAt"));
+            if (!ada(cari)) {
+                return dihapus;
+            }
+            return cb.and(dihapus, cb.or(
+                    mengandung(cb, root.get("nama"), cari),
+                    cb.like(root.get("npa"), escape(cari.trim()) + "%", ESCAPE)));
+        };
+    }
+
+    /**
+     * Batasi ke cakupan wilayah pengguna. Kode cakupan yang kosong tidak mencakup apa pun,
+     * sehingga admin wilayah yang datanya belum lengkap tidak melihat seluruh anggota.
+     */
+    public static Specification<Anggota> dalamCakupan(CakupanWilayah c) {
+        return (root, query, cb) -> {
+            String t = c == null || c.getTingkat() == null ? CakupanResolver.ANGGOTA : c.getTingkat();
+            return switch (t) {
+                case CakupanResolver.PP -> cb.conjunction();
+                case CakupanResolver.PW -> sama(cb, root, "pw", "kdPw", c.getPw());
+                case CakupanResolver.PD -> sama(cb, root, "pd", "kdPd", c.getPd());
+                case CakupanResolver.PC -> sama(cb, root, "pc", "kdPc", c.getPc());
+                case CakupanResolver.PJ -> ada(c.getPj())
+                        ? cb.and(sama(cb, root, "pc", "kdPc", c.getPc()), cb.equal(root.get("pj"), c.getPj()))
+                        : cb.disjunction();
+                default -> c != null && ada(c.getNpa()) ? cb.equal(root.get("npa"), c.getNpa()) : cb.disjunction();
+            };
+        };
+    }
+
+    private static Predicate sama(CriteriaBuilder cb, Root<Anggota> root, String relasi, String kode, String nilai) {
+        return ada(nilai) ? cb.equal(root.get(relasi).get(kode), nilai) : cb.disjunction();
+    }
+
+    private static Predicate mengandung(CriteriaBuilder cb, Expression<String> kolom, String nilai) {
+        return cb.like(cb.lower(kolom), "%" + escape(nilai.trim().toLowerCase(Locale.ROOT)) + "%", ESCAPE);
+    }
+
+    private static String escape(String s) {
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static boolean ada(String s) {
+        return s != null && !s.isBlank();
     }
 }

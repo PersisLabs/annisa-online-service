@@ -2,6 +2,9 @@ package id.or.persis.pemudi.annisaservice.repository.anggota;
 
 import id.or.persis.pemudi.annisaservice.entity.anggota.Anggota;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -31,22 +34,14 @@ public interface AnggotaRepository extends JpaRepository<Anggota, String>, JpaSp
 
     Long countByDeletedAtIsNull();
 
-    /**
-     * Find all anggota with all relationships eagerly loaded for Excel export
-     * This method fetches PW, PD, PC, Provinsi, Kabupaten, Kecamatan, Desa, and JenjangPendidikan
-     * to avoid lazy loading issues when generating Excel files
-     */
-    @Query("SELECT DISTINCT a FROM Anggota a " +
-            "LEFT JOIN FETCH a.pw " +
-            "LEFT JOIN FETCH a.pd " +
-            "LEFT JOIN FETCH a.pc " +
-            "LEFT JOIN FETCH a.provinsi " +
-            "LEFT JOIN FETCH a.kabupaten " +
-            "LEFT JOIN FETCH a.kecamatan " +
-            "LEFT JOIN FETCH a.desa " +
-            "LEFT JOIN FETCH a.jenjangPendidikan " +
-            "WHERE a.deletedAt IS NULL")
-    List<Anggota> findAllWithRelationshipsForExport();
+    /** Daftar/ekspor dengan relasi jam'iyyah & wilayah administratif dimuat sekaligus (tanpa N+1). */
+    @Override
+    @EntityGraph(attributePaths = {"pw", "pd", "pc", "provinsi", "kabupaten", "kecamatan", "desa"})
+    Page<Anggota> findAll(Specification<Anggota> spec, Pageable pageable);
+
+    @Override
+    @EntityGraph(attributePaths = {"pw", "pd", "pc", "provinsi", "kabupaten", "kecamatan", "desa"})
+    List<Anggota> findAll(Specification<Anggota> spec, Sort sort);
 
     /** Jumlah anggota aktif per kode PW/PD/PC: [kode, jumlah]. */
     @Query("select a.pw.kdPw, count(a) from Anggota a where a.deletedAt is null and a.pw is not null group by a.pw.kdPw")

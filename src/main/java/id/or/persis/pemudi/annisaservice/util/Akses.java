@@ -39,6 +39,25 @@ public final class Akses {
         return permissions != null && permissions.contains(permission);
     }
 
+    /** Boleh bila punya salah satu permission berawalan {@code awalan}, mis. {@code anggota.read_}. */
+    public static boolean bolehSalahSatu(Jwt jwt, String awalan) {
+        if (jwt == null) {
+            return false;
+        }
+        List<String> roles = jwt.getClaimAsStringList("roles");
+        if (roles != null && roles.contains("superadmin")) {
+            return true;
+        }
+        List<String> permissions = jwt.getClaimAsStringList("permissions");
+        return permissions != null && permissions.stream().anyMatch(p -> p.startsWith(awalan));
+    }
+
+    public static void wajibSalahSatu(Jwt jwt, String awalan) {
+        if (!bolehSalahSatu(jwt, awalan)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", PESAN_DITOLAK);
+        }
+    }
+
     public static void wajib(Jwt jwt, String permission) {
         if (!boleh(jwt, permission)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", PESAN_DITOLAK);

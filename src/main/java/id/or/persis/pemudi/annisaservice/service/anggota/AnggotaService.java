@@ -3,15 +3,19 @@ package id.or.persis.pemudi.annisaservice.service.anggota;
 import id.or.persis.pemudi.annisaservice.config.WhatsAppConfig;
 import id.or.persis.pemudi.annisaservice.constant.GlobalMessage;
 import id.or.persis.pemudi.annisaservice.dto.anggota.AnggotaDto;
+import id.or.persis.pemudi.annisaservice.dto.anggota.AnggotaFilter;
 import id.or.persis.pemudi.annisaservice.dto.anggota.AnggotaRequestDto;
 import id.or.persis.pemudi.annisaservice.dto.anggota.BaseImageDto;
 import id.or.persis.pemudi.annisaservice.dto.anggota.CheckAnggotaDto;
+import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
 import id.or.persis.pemudi.annisaservice.dto.jamiyyah.DesaDto;
 import id.or.persis.pemudi.annisaservice.dto.jamiyyah.KabupatenDto;
 import id.or.persis.pemudi.annisaservice.dto.jamiyyah.KecamatanDto;
 import id.or.persis.pemudi.annisaservice.dto.jamiyyah.MasterPendidikanDto;
+import id.or.persis.pemudi.annisaservice.dto.jamiyyah.PcDto;
+import id.or.persis.pemudi.annisaservice.dto.jamiyyah.PdDto;
 import id.or.persis.pemudi.annisaservice.dto.jamiyyah.ProvinsiDto;
-import id.or.persis.pemudi.annisaservice.dto.jamiyyah.WilayahDto;
+import id.or.persis.pemudi.annisaservice.dto.jamiyyah.PwDto;
 import id.or.persis.pemudi.annisaservice.entity.anggota.Anggota;
 import id.or.persis.pemudi.annisaservice.entity.anggota.Login;
 import id.or.persis.pemudi.annisaservice.entity.anggota.MasterPendidikan;
@@ -19,19 +23,13 @@ import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.GolDarah;
 import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.StatusAktif;
 import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Cabang;
 import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Daerah;
-import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Desa;
-import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Kabupaten;
-import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Kecamatan;
-import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Provinsi;
 import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Wilayah;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.exception.ResourceNotFoundException;
 import id.or.persis.pemudi.annisaservice.exception.ResponseBuilder;
 import id.or.persis.pemudi.annisaservice.repository.anggota.AnggotaRepository;
-import id.or.persis.pemudi.annisaservice.request.CabangRequest;
 import id.or.persis.pemudi.annisaservice.request.CheckAnggotaRequest;
-import id.or.persis.pemudi.annisaservice.request.DaerahRequest;
 import id.or.persis.pemudi.annisaservice.request.SendEmailAnggotaRequest;
 import id.or.persis.pemudi.annisaservice.service.HelperUtilService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.CabangService;
@@ -41,27 +39,29 @@ import id.or.persis.pemudi.annisaservice.service.mail.MailMessageContent;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
 import id.or.persis.pemudi.annisaservice.service.whatsapp.WhatsAppService;
 import id.or.persis.pemudi.annisaservice.specification.AnggotaSpecification;
+import id.or.persis.pemudi.annisaservice.util.Akses;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
-import org.hibernate.Hibernate;
-import org.modelmapper.ModelMapper;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.security.Principal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Created by IntelliJ IDEA.
@@ -72,6 +72,12 @@ import java.util.Optional;
  * Date: 12/04/21
  * Time: 21.33
  */
+
+/**
+ * Data induk anggota. Setiap aksi memeriksa izin ({@code anggota.*}) dan cakupan wilayah pengguna
+ * (lihat {@link CakupanAnggota}); superadmin bebas. Anggota selalu boleh membaca dan mengubah
+ * data pribadinya sendiri.
+ */
 @Service
 @Log4j2
 @Transactional
@@ -79,11 +85,16 @@ import java.util.Optional;
 public class AnggotaService {
     public static final String DATA = "data";
     public static final String FILE_NAME = "fileName";
+    static final String IZIN_BACA = "anggota.read_";
+    static final String IZIN_UBAH = "anggota.update_";
+    static final String IZIN_TAMBAH = "anggota.create";
+    static final String IZIN_HAPUS = "anggota.delete";
     private static final String BASE_PREFIX_IMAGE_ANGGOTA = "images/anggota/";
-    private static final String SLASH_STRING = "/";
-    private static final String EMPTY_STRING = "";
+    private static final String FOTO_DEFAULT = "default.png";
+    private static final String FORMAT_NPA = "^\\d{2}\\.\\d{4}$";
+
     private final AnggotaRepository anggotaRepository;
-    private final ModelMapper modelMapper;
+    private final CakupanAnggota cakupanAnggota;
     private final HelperUtilService helperUtilService;
     private final WilayahService wilayahService;
     private final CabangService cabangService;
@@ -94,772 +105,558 @@ public class AnggotaService {
     private final WhatsAppService whatsAppService;
     private final WhatsAppConfig whatsAppConfig;
 
-    //@PreAuthorize("hasAuthority('read-anggota')")
-    public BaseResponse<Page<AnggotaDto>> getAllAnggota(
-            String npa,
-            String nama,
-            StatusMerital statusMerital,
-            GolDarah golDarah,
-            String email,
-            String noTelpon,
-            StatusAktif statusAktif,
-            Short levelPkp,
-            Pageable pageable) {
-        final long start = System.nanoTime();
+    // ------------------------------------------------------------------ baca
 
-        // Build specification with filters
-        Specification<Anggota> spec = AnggotaSpecification.withFilters(
-                npa, nama, statusMerital, golDarah, email, noTelpon, statusAktif, levelPkp
-        );
+    @Transactional(readOnly = true)
+    public Page<AnggotaDto> daftar(Jwt jwt, AnggotaFilter filter, Pageable pageable) {
+        Akses.wajibSalahSatu(jwt, IZIN_BACA);
+        CakupanWilayah c = cakupanAnggota.dari(jwt);
+        return anggotaRepository.findAll(
+                AnggotaSpecification.aktif(filter).and(AnggotaSpecification.dalamCakupan(c)), pageable)
+                .map(AnggotaService::keDto);
+    }
 
-        Page<AnggotaDto> anggotas = anggotaRepository.findAll(spec, pageable)
-                .map(this::convertToDto);
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                anggotas);
+    @Transactional(readOnly = true)
+    public List<AnggotaDto> ekspor(Jwt jwt, AnggotaFilter filter) {
+        Akses.wajibSalahSatu(jwt, IZIN_BACA);
+        CakupanWilayah c = cakupanAnggota.dari(jwt);
+        return anggotaRepository.findAll(
+                AnggotaSpecification.aktif(filter).and(AnggotaSpecification.dalamCakupan(c)), Sort.by("nama"))
+                .stream().map(AnggotaService::keDto).toList();
+    }
 
+    @Transactional(readOnly = true)
+    public AnggotaDto detail(Jwt jwt, String npa) {
+        Anggota a = cariAktifByNpa(npa);
+        if (!diriSendiri(jwt, a)) {
+            Akses.wajibSalahSatu(jwt, IZIN_BACA);
+            CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), a);
+        }
+        return keDto(a);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AnggotaDto> sampah(Jwt jwt, String cari, Pageable pageable) {
+        Akses.wajib(jwt, IZIN_HAPUS);
+        CakupanWilayah c = cakupanAnggota.dari(jwt);
+        return anggotaRepository.findAll(
+                AnggotaSpecification.terhapus(cari).and(AnggotaSpecification.dalamCakupan(c)), pageable)
+                .map(AnggotaService::keDto);
+    }
+
+    // ------------------------------------------------------------------ tulis
+
+    public AnggotaDto tambah(Jwt jwt, AnggotaRequestDto req) {
+        Akses.wajib(jwt, IZIN_TAMBAH);
+        String npa = req.getNpa() == null ? "" : req.getNpa().trim();
+        if (!npa.matches(FORMAT_NPA)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "NPA_TIDAK_VALID", "Format NPA harus 00.0000, mis. 24.0123.");
+        }
+        anggotaRepository.findByNpa(npa).ifPresent(ada -> {
+            throw ada.getDeletedAt() == null
+                    ? new BusinessException(HttpStatus.CONFLICT, GlobalMessage.NPA_ALREADY_EXIST.code,
+                    "NPA " + npa + " sudah dipakai anggota lain.")
+                    : new BusinessException(HttpStatus.CONFLICT, GlobalMessage.NPA_ALREADY_EXIST.code,
+                    "NPA " + npa + " ada di tempat sampah. Pulihkan datanya dari tempat sampah.");
+        });
+
+        Anggota a = new Anggota();
+        a.setNpa(npa);
+        terapkan(req, a, true);
+        if (a.getStatusAktif() == null) {
+            a.setStatusAktif(StatusAktif.ACTIVE);
+        }
+        if (a.getJenisKeanggotaan() == null) {
+            a.setJenisKeanggotaan(JenisKeanggotaan.BIASA);
+        }
+        validasiLengkap(a);
+        CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), a);
+
+        Login user = loginService.getUserByNpa(jwt.getSubject());
+        LocalDateTime now = LocalDateTime.now();
+        a.setFoto(FOTO_DEFAULT);
+        a.setRegDate(req.getRegDate() != null ? req.getRegDate() : now);
+        a.setCreatedAt(now);
+        a.setCreatedBy(user.getIdLogin());
+        a.setUpdatedAt(now);
+        if (!StringUtils.hasText(a.getNoTelpon2())) {
+            a.setNoTelpon2("");
+        }
+        Anggota hasil = anggotaRepository.save(a);
+        kirimSambutan(hasil);
+        return keDto(hasil);
+    }
+
+    /** Ubah oleh pengurus (butuh {@code anggota.update_*} dan data dalam cakupan, sebelum maupun sesudah diubah). */
+    public AnggotaDto ubah(Jwt jwt, String idAnggota, AnggotaRequestDto req) {
+        Akses.wajibSalahSatu(jwt, IZIN_UBAH);
+        Anggota a = cariAktifById(idAnggota);
+        CakupanWilayah c = cakupanAnggota.dari(jwt);
+        CakupanAnggota.wajibMencakup(c, a);
+        npaTetap(req, a);
+        terapkan(req, a, true);
+        validasiLengkap(a);
+        CakupanAnggota.wajibMencakup(c, a);
+        a.setUpdatedAt(LocalDateTime.now());
+        return keDto(anggotaRepository.save(a));
     }
 
     /**
-     * Get all anggota with eagerly loaded relationships for Excel export
-     * This method fetches all related entities (PW, PD, PC, Provinsi, etc.) in a single query
-     * to avoid N+1 query problems and lazy loading issues when generating Excel files
-     *
-     * @return List of AnggotaDto with all relationships populated
+     * Ubah data pribadi oleh anggota sendiri. Status, jenis keanggotaan, jam'iyyah, masa aktif KTA
+     * dan level PKP hanya bisa diubah pengurus, jadi diabaikan di sini.
      */
-    public List<AnggotaDto> getAllAnggotaForExport() {
-        log.info("Fetching all anggota with relationships for Excel export");
-        List<Anggota> anggotas = anggotaRepository.findAllWithRelationshipsForExport();
-        log.info("Found {} anggota records for export", anggotas.size());
-        return anggotas.stream()
-                .map(this::convertToDto)
-                .toList();
-    }
-
-    //@PreAuthorize("hasAuthority('read-anggota')")
-    public BaseResponse<AnggotaDto> getByNpa(String npa) {
-        final long start = System.nanoTime();
-        Anggota result = anggotaRepository.findByNpaAndDeletedAtIsNull(npa)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                convertToDto(result));
-    }
-
-    public Anggota findByNpa(String npa) {
-        return anggotaRepository.findByNpaAndDeletedAtIsNull(npa)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
-    }
-
-    public Anggota getById(String idAnggota) {
-        Optional<Anggota> optionalAnggota = anggotaRepository.findById(idAnggota);
-        if (!optionalAnggota.isPresent()) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                    GlobalMessage.ANGGOTA_NOT_FOUND.message);
+    public AnggotaDto ubahDiriSendiri(Jwt jwt, String npa, AnggotaRequestDto req) {
+        if (!jwt.getSubject().equalsIgnoreCase(npa)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN", Akses.PESAN_DITOLAK);
         }
-        return optionalAnggota.get();
+        Anggota a = cariAktifByNpa(npa);
+        npaTetap(req, a);
+        terapkan(req, a, false);
+        validasiLengkap(a);
+        a.setUpdatedAt(LocalDateTime.now());
+        return keDto(anggotaRepository.save(a));
     }
 
-    //@PreAuthorize("hasAuthority('read-anggota')")
-    public BaseResponse<AnggotaDto> updateCurrentAnggota(Principal principal, String npa,
-                                                         AnggotaRequestDto anggotaDto) {
-        final long start = System.nanoTime();
-
-        if (!principal.getName().equalsIgnoreCase(anggotaDto.getNpa())) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "access_denied", "Access is denied");
-        }
-
-        Anggota anggotaExist = anggotaRepository.findByNpaAndDeletedAtIsNull(npa)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
-
-        this.setReferenceUpdateData(anggotaDto, anggotaExist);
-        anggotaExist.setNpa(npa);
-        anggotaExist.setUpdatedAt(LocalDateTime.now());
-        Anggota result = anggotaRepository.save(anggotaExist);
-
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                convertToDto(result));
+    public String hapus(Jwt jwt, String idAnggota) {
+        return pindahKeSampah(jwt, cariAktifById(idAnggota));
     }
 
-    public BaseResponse<AnggotaDto> create(Principal principal, AnggotaRequestDto anggotaDto) {
-        final long start = System.nanoTime();
+    public String hapusByNpa(Jwt jwt, String npa) {
+        return pindahKeSampah(jwt, cariAktifByNpa(npa));
+    }
 
-        Login user = loginService.getUserByNpa(principal.getName());
-        Anggota anggota = convertToEntity(anggotaDto);
-        this.setReferenceData(anggota, anggotaDto);
-        anggota.setFoto("default.png");
-        anggota.setRegDate(LocalDateTime.now());
-        anggota.setCreatedAt(LocalDateTime.now());
-        anggota.setCreatedBy(user.getIdLogin());
-        anggota.setUpdatedAt(LocalDateTime.now());
-        // Set default value for noTelpon2 if null
-        if (anggota.getNoTelpon2() == null || anggota.getNoTelpon2().isEmpty()) {
-            anggota.setNoTelpon2("+6281");
-        }
-        Anggota result = anggotaRepository.save(anggota);
+    public String pulihkan(Jwt jwt, String idAnggota) {
+        Akses.wajib(jwt, IZIN_HAPUS);
+        Anggota a = cariTerhapus(idAnggota);
+        CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), a);
+        a.setDeleted(false);
+        a.setDeletedAt(null);
+        a.setDeletedBy(null);
+        a.setUpdatedAt(LocalDateTime.now());
+        anggotaRepository.save(a);
+        log.info("Anggota {} dipulihkan oleh {}", a.getNpa(), jwt.getSubject());
+        return "Data " + a.getNama() + " dipulihkan.";
+    }
 
-        // Send notifications after successful save
-        String pwName = result.getPw() != null ? result.getPw().getNamaWilayah() : "-";
-        String pdName = result.getPd() != null ? result.getPd().getNamaPd() : "-";
-        String pcName = result.getPc() != null ? result.getPc().getNamaPc() : "-";
-        String registrationUrl = whatsAppConfig.getRegistrationUrl();
-
-        // Send WhatsApp notification
+    /** Hapus permanen; hanya untuk data yang sudah di tempat sampah. */
+    public String hapusPermanen(Jwt jwt, String idAnggota) {
+        Akses.wajib(jwt, IZIN_HAPUS);
+        Anggota a = cariTerhapus(idAnggota);
+        CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), a);
         try {
-            String message = whatsAppService.buildWelcomeMessage(
-                    result.getNama(),
-                    result.getNpa(),
-                    pwName,
-                    pdName,
-                    pcName
-            );
-            whatsAppService.sendWelcomeNotification(result.getNoTelpon(), message);
-            log.info("WhatsApp welcome notification sent to new anggota: {} ({}) - PW: {}, PD: {}, PC: {}",
-                    result.getNama(), result.getNpa(), pwName, pdName, pcName);
-        } catch (Exception e) {
-            // Log error but don't fail the creation process
-            log.error("Failed to send WhatsApp notification for anggota: {} ({}). Error: {}",
-                    result.getNama(), result.getNpa(), e.getMessage());
+            anggotaRepository.delete(a);
+            anggotaRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(HttpStatus.CONFLICT, "MASIH_DIPAKAI",
+                    "Data " + a.getNama() + " masih dipakai data lain (mis. akun login), tidak bisa dihapus permanen.");
         }
-
-        // Send Email notification
-        try {
-            String emailSubject = "Selamat Datang di Sistem Annisa Online - Aktivasi Akun";
-            String htmlContent = mailService.buildWelcomeEmailHtml(
-                    result.getNama(),
-                    result.getNpa(),
-                    pwName,
-                    pdName,
-                    pcName,
-                    registrationUrl
-            );
-            mailService.sendHtmlEmail(result.getEmail(), emailSubject, htmlContent);
-            log.info("Welcome email sent to new anggota: {} ({}) at email: {}",
-                    result.getNama(), result.getNpa(), result.getEmail());
-        } catch (Exception e) {
-            // Log error but don't fail the creation process
-            log.error("Failed to send email notification for anggota: {} ({}). Error: {}",
-                    result.getNama(), result.getNpa(), e.getMessage());
-        }
-
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                convertToDto(result));
+        log.warn("Anggota {} dihapus permanen oleh {}", a.getNpa(), jwt.getSubject());
+        return "Data " + a.getNama() + " dihapus permanen.";
     }
 
-    /**
-     * Generate default password based on NPA
-     * Can be customized based on requirements
-     *
-     * @param npa member NPA
-     * @return default password
-     */
-    private String generateDefaultPassword(String npa) {
-        // Simple password generation: last 6 characters of NPA + "Annisa"
-        // You can customize this logic based on your requirements
-        String cleanNpa = npa.replaceAll("[^0-9]", "");
-        if (cleanNpa.length() >= 4) {
-            return "Annisa" + cleanNpa.substring(cleanNpa.length() - 4);
-        }
-        return "Annisa2024";
-    }
+    // ------------------------------------------------------------------ lain-lain
 
-    private AnggotaDto convertToDto(Anggota anggota) {
-        AnggotaDto dto = AnggotaDto.builder()
-                .npa(anggota.getNpa())
-                .nama(anggota.getNama())
-                .tempat(anggota.getTempat())
-                .tanggalLahir(anggota.getTanggalLahir())
-                .statusMerital(anggota.getStatusMerital())
-                .pekerjaan(anggota.getPekerjaan())
-                .pj(anggota.getPj())
-                .namaPj(anggota.getNamaPj())
-                .golDarah(anggota.getGolDarah())
-                .email(anggota.getEmail())
-                .noTelpon(anggota.getNoTelpon())
-                .alamat(anggota.getAlamat())
-                .jenisKeanggotaan(anggota.getJenisKeanggotaan())
-                .statusAktif(anggota.getStatusAktif())
-                .nik(anggota.getNik())
-                .kk(anggota.getKk())
-                .ktpImage(anggota.getKtpImage())
-                .foto(anggota.getFoto())
-                .idOtonom(anggota.getIdOtonom())
-                .levelPkp(anggota.getLevelPkp())
-                .build();
-
-        // Map PW (Wilayah) - safely unproxy to handle Hibernate proxies
-        if (anggota.getPw() != null && Hibernate.isInitialized(anggota.getPw())) {
-            try {
-                Wilayah pw = (Wilayah) Hibernate.unproxy(anggota.getPw());
-                dto.setPw(modelMapper.map(pw, id.or.persis.pemudi.annisaservice.dto.jamiyyah.PwDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map PW for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        // Map PD (Daerah) - safely unproxy to handle Hibernate proxies
-        if (anggota.getPd() != null && Hibernate.isInitialized(anggota.getPd())) {
-            try {
-                Daerah pd = (Daerah) Hibernate.unproxy(anggota.getPd());
-                dto.setPd(modelMapper.map(pd, id.or.persis.pemudi.annisaservice.dto.jamiyyah.PdDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map PD for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        // Map PC (Cabang) - safely unproxy to handle Hibernate proxies
-        if (anggota.getPc() != null && Hibernate.isInitialized(anggota.getPc())) {
-            try {
-                Cabang pc = (Cabang) Hibernate.unproxy(anggota.getPc());
-                dto.setPc(modelMapper.map(pc, id.or.persis.pemudi.annisaservice.dto.jamiyyah.PcDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map PC for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        // Map Provinsi - safely unproxy to handle Hibernate proxies
-        if (anggota.getProvinsi() != null && Hibernate.isInitialized(anggota.getProvinsi())) {
-            try {
-                Provinsi provinsi = (Provinsi) Hibernate.unproxy(anggota.getProvinsi());
-                dto.setProvinsi(modelMapper.map(provinsi, id.or.persis.pemudi.annisaservice.dto.jamiyyah.ProvinsiDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map Provinsi for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        // Map Kabupaten - safely unproxy to handle Hibernate proxies
-        if (anggota.getKabupaten() != null && Hibernate.isInitialized(anggota.getKabupaten())) {
-            try {
-                Kabupaten kabupaten = (Kabupaten) Hibernate.unproxy(anggota.getKabupaten());
-                dto.setKabupaten(modelMapper.map(kabupaten, id.or.persis.pemudi.annisaservice.dto.jamiyyah.KabupatenDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map Kabupaten for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        // Map Kecamatan - safely unproxy to handle Hibernate proxies
-        if (anggota.getKecamatan() != null && Hibernate.isInitialized(anggota.getKecamatan())) {
-            try {
-                Kecamatan kecamatan = (Kecamatan) Hibernate.unproxy(anggota.getKecamatan());
-                dto.setKecamatan(modelMapper.map(kecamatan, id.or.persis.pemudi.annisaservice.dto.jamiyyah.KecamatanDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map Kecamatan for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        // Map Desa - safely unproxy to handle Hibernate proxies
-        if (anggota.getDesa() != null && Hibernate.isInitialized(anggota.getDesa())) {
-            try {
-                Desa desa = (Desa) Hibernate.unproxy(anggota.getDesa());
-                dto.setDesa(modelMapper.map(desa, id.or.persis.pemudi.annisaservice.dto.jamiyyah.DesaDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map Desa for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        // Map Jenjang Pendidikan - safely unproxy to handle Hibernate proxies
-        if (anggota.getJenjangPendidikan() != null && Hibernate.isInitialized(anggota.getJenjangPendidikan())) {
-            try {
-                MasterPendidikan pendidikan = (MasterPendidikan) Hibernate.unproxy(anggota.getJenjangPendidikan());
-                dto.setJenjangPendidikan(modelMapper.map(pendidikan, id.or.persis.pemudi.annisaservice.dto.jamiyyah.MasterPendidikanDto.class));
-            } catch (Exception e) {
-                log.warn("Failed to map Jenjang Pendidikan for anggota {}: {}", anggota.getNpa(), e.getMessage());
-            }
-        }
-
-        return dto;
-    }
-
-
-    private void setReferenceData(Anggota anggota, AnggotaRequestDto dto) {
-        if (anggotaRepository.findByNpaAndDeletedAtIsNull(dto.getNpa()).isPresent()) {
-            throw new BusinessException(HttpStatus.FOUND, "NPA_ALREADY_EXIST", "NPA ALREADY EXIST");
-        }
-        Provinsi provinsi = helperUtilService.getProvinsiById(dto.getProvinsi().getId());
-        Kabupaten kabupaten = helperUtilService.getKabupatenById(dto.getKabupaten().getId());
-        Kecamatan kecamatan = helperUtilService.getKecamatanById(dto.getKecamatan().getId());
-        MasterPendidikan masterPendidikan =
-                helperUtilService.getMasterPendidikanById(dto.getJenjangPendidikan().getId());
-        Desa desa = helperUtilService.getDesaByid(dto.getDesa().getId());
-        Wilayah pw = wilayahService.getByKodeWilayah(dto.getPw().getKdPw());
-        Cabang pc = cabangService.getByKodeCabang(dto.getPc().getKdPc());
-        Daerah pd = daerahService.getByKodeDaerah(dto.getPd().getKdPd());
-        anggota.setKecamatan(kecamatan);
-        anggota.setJenjangPendidikan(masterPendidikan);
-        anggota.setProvinsi(provinsi);
-        anggota.setDesa(desa);
-        anggota.setPc(pc);
-        anggota.setPw(pw);
-        anggota.setPd(pd);
-        anggota.setKabupaten(kabupaten);
-    }
-
-
-    private Anggota convertToEntity(AnggotaRequestDto anggotaDto) {
-        Anggota anggota = new Anggota();
-
-        // Map basic String fields
-        anggota.setNpa(anggotaDto.getNpa());
-        anggota.setNama(anggotaDto.getNama());
-        anggota.setTempat(anggotaDto.getTempat());
-        anggota.setTanggalLahir(anggotaDto.getTanggalLahir());
-        anggota.setPekerjaan(anggotaDto.getPekerjaan());
-        anggota.setPj(anggotaDto.getPj());
-        anggota.setNamaPj(anggotaDto.getNamaPj());
-        anggota.setEmail(anggotaDto.getEmail());
-        anggota.setNoTelpon(anggotaDto.getNoTelpon());
-        anggota.setAlamat(anggotaDto.getAlamat());
-        anggota.setIdOtonom((short) anggotaDto.getIdOtonom());
-        anggota.setMasaAktifKta(anggotaDto.getMasaAktifKta());
-        anggota.setRegDate(anggotaDto.getRegDate());
-
-        // Convert String to StatusMerital enum
-        if (anggotaDto.getStatusMerital() != null) {
-            anggota.setStatusMerital(convertToStatusMerital(anggotaDto.getStatusMerital()));
-        }
-
-        // Convert String to GolDarah enum
-        if (anggotaDto.getGolDarah() != null) {
-            anggota.setGolDarah(GolDarah.valueOf(anggotaDto.getGolDarah().toUpperCase()));
-        }
-
-        // Convert String to JenisKeanggotaan enum
-        if (anggotaDto.getJenisKeanggotaan() != null) {
-            anggota.setJenisKeanggotaan(convertToJenisKeanggotaan(anggotaDto.getJenisKeanggotaan()));
-        }
-
-        // Convert String to StatusAktif enum
-        if (anggotaDto.getStatusAktif() != null) {
-            anggota.setStatusAktif(convertToStatusAktif(anggotaDto.getStatusAktif()));
-        }
-
-        return anggota;
-    }
-
-    private StatusMerital convertToStatusMerital(String value) {
-        String normalized = value.trim().toUpperCase();
-        switch (normalized) {
-            case "SINGLE":
-                return StatusMerital.SINGLE;
-            case "MENIKAH":
-                return StatusMerital.MENIKAH;
-            case "DUDA":
-            case "JANDA":
-                return StatusMerital.JANDA;
-            default:
-                throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_MERITAL",
-                        "Invalid status merital: " + value);
-        }
-    }
-
-    private JenisKeanggotaan convertToJenisKeanggotaan(String value) {
-        String normalized = value.trim().toUpperCase();
-        switch (normalized) {
-            case "BIASA":
-                return JenisKeanggotaan.BIASA;
-            case "TERSIAR":
-            case "KEHORMATAN":
-                return JenisKeanggotaan.TERSIAR;
-            default:
-                throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_JENIS_KEANGGOTAAN",
-                        "Invalid jenis keanggotaan: " + value);
-        }
-    }
-
-    private StatusAktif convertToStatusAktif(String value) {
-        String normalized = value.trim().toUpperCase().replace(" ", "_");
-        switch (normalized) {
-            case "ACTIVE":
-            case "AKTIF":
-            case "ANGGOTA_BARU":
-                return StatusAktif.ACTIVE;
-            case "NON_ACTIVE":
-            case "NON_AKTIF":
-                return StatusAktif.NON_ACTIVE;
-            case "BELUM_HEREGISTRASI":
-            case "TIDAK_HEREGISTRASI":
-                return StatusAktif.TIDAK_HEREGISTRASI;
-            case "MENINGGAL":
-                return StatusAktif.MENINGGAL;
-            default:
-                throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_STATUS_AKTIF",
-                        "Invalid status aktif: " + value);
-        }
-    }
-
-    public BaseResponse<AnggotaDto> update(Principal principal, String idAnggota, AnggotaRequestDto anggotaDto) {
-        final long start = System.nanoTime();
-        Anggota anggotaExist = anggotaRepository.findById(idAnggota)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
-        this.setReferenceUpdateData(anggotaDto, anggotaExist);
-        anggotaExist.setUpdatedAt(LocalDateTime.now());
-        Anggota result = anggotaRepository.save(anggotaExist);
-
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                convertToDto(result));
-    }
-
-    private void setReferenceUpdateData(AnggotaRequestDto anggotaDto, Anggota anggotaExist) {
-
-        boolean npaIsNotUsed = anggotaRepository.findByNpaAndDeletedAtIsNull(anggotaDto.getNpa())
-                .map(anggota -> anggota.getId().equals(anggotaExist.getId()))
-                .orElse(true);
-
-        if (!npaIsNotUsed) {
-            throw new BusinessException(HttpStatus.FOUND, GlobalMessage.NPA_ALREADY_EXIST.code,
-                    GlobalMessage.NPA_ALREADY_EXIST.message);
-        }
-
-        Provinsi provinsi = Optional.ofNullable(anggotaDto.getProvinsi())
-                .map(ProvinsiDto::getId)
-                .map(helperUtilService::getProvinsiById)
-                .orElse(anggotaExist.getProvinsi());
-        anggotaExist.setProvinsi(provinsi);
-        anggotaDto.setProvinsi(null);
-
-        Kabupaten kabupaten = Optional.ofNullable(anggotaDto.getKabupaten())
-                .map(KabupatenDto::getId)
-                .map(helperUtilService::getKabupatenById)
-                .orElse(anggotaExist.getKabupaten());
-        anggotaExist.setKabupaten(kabupaten);
-        anggotaDto.setKabupaten(null);
-
-        Kecamatan kecamatan = Optional.ofNullable(anggotaDto.getKecamatan())
-                .map(KecamatanDto::getId)
-                .map(helperUtilService::getKecamatanById)
-                .orElse(anggotaExist.getKecamatan());
-        anggotaExist.setKecamatan(kecamatan);
-        anggotaDto.setKecamatan(null);
-
-        Wilayah wilayah = Optional.ofNullable(anggotaDto.getPw())
-                .map(WilayahDto::getKdPw)
-                .map(wilayahService::getByKodeWilayah)
-                .orElse(anggotaExist.getPw());
-        anggotaExist.setPw(wilayah);
-        anggotaDto.setPw(null);
-
-        Cabang cabang = Optional.ofNullable(anggotaDto.getPc())
-                .map(CabangRequest::getKdPc)
-                .map(cabangService::getByKodeCabang)
-                .orElse(anggotaExist.getPc());
-        anggotaExist.setPc(cabang);
-        anggotaDto.setPc(null);
-
-        Daerah daerah = Optional.ofNullable(anggotaDto.getPd())
-                .map(DaerahRequest::getKdPd)
-                .map(daerahService::getByKodeDaerah)
-                .orElse(anggotaExist.getPd());
-        anggotaExist.setPd(daerah);
-        anggotaDto.setPd(null);
-
-        Desa desa = Optional.ofNullable(anggotaDto.getDesa())
-                .map(DesaDto::getId)
-                .map(helperUtilService::getDesaByid)
-                .orElse(anggotaExist.getDesa());
-        anggotaExist.setDesa(desa);
-        anggotaDto.setDesa(null);
-
-        MasterPendidikan masterPendidikan = Optional.ofNullable(anggotaDto.getJenjangPendidikan())
-                .map(MasterPendidikanDto::getId)
-                .map(helperUtilService::getMasterPendidikanById)
-                .orElse(anggotaExist.getJenjangPendidikan());
-        anggotaExist.setJenjangPendidikan(masterPendidikan);
-        anggotaDto.setJenjangPendidikan(null);
-
-        modelMapper.map(anggotaDto, anggotaExist);
-
-    }
-
+    @Transactional(readOnly = true)
     public BaseResponse<CheckAnggotaDto> check(CheckAnggotaRequest request) {
         return anggotaRepository.findByNpaAndDeletedAtIsNull(request.getNpa())
                 .map(anggota -> ResponseBuilder.<BaseResponse<CheckAnggotaDto>>buildResponse(
-                        HttpStatus.OK,
-                        0,
-                        "",
-                        CheckAnggotaDto.valueOf(anggota)
-                        )
-                )
+                        HttpStatus.OK, 0, "", CheckAnggotaDto.valueOf(anggota)))
                 .orElseGet(() -> ResponseBuilder.buildResponse(
-                        HttpStatus.NOT_FOUND,
-                        0,
-                        "Data anggota tidak ditemukan",
-                        null
-                ));
+                        HttpStatus.NOT_FOUND, 0, "Data anggota tidak ditemukan", null));
     }
 
-    public void sendEmail(SendEmailAnggotaRequest request) {
+    /** Kirim info keanggotaan ke email; hanya untuk data dalam cakupan pengguna. */
+    @Transactional(readOnly = true)
+    public void sendEmail(Jwt jwt, SendEmailAnggotaRequest request) {
         Anggota anggota = anggotaRepository.findByNpaAndDeletedAtIsNull(request.getNpa())
                 .orElseThrow(() -> new ResourceNotFoundException("Data anggota tidak ditemukan"));
-
+        if (!diriSendiri(jwt, anggota)) {
+            Akses.wajibSalahSatu(jwt, IZIN_BACA);
+            CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), anggota);
+        }
         mailService.sendMail(new MailMessageContent(
                 "Selamat datang di ANNISA Online",
                 request.getEmail(),
-                "Berikut informasi keanggotaan anda: " + anggota)
-        );
+                "Berikut informasi keanggotaan anda: " + anggota.getNama() + " (NPA " + anggota.getNpa() + ")"));
     }
 
+    /** Dipakai service data turunan (keluarga, pendidikan, dst.). Pemeriksaan izinnya menyusul di Modul 4. */
+    @Transactional(readOnly = true)
+    public Anggota findByNpa(String npa) {
+        return cariAktifByNpa(npa);
+    }
+
+    @Transactional(readOnly = true)
     public Long countAnggota() {
         return anggotaRepository.countByDeletedAtIsNull();
     }
 
-    public List<Anggota> findAllByDeletedAtIsNull() {
-        return anggotaRepository.findAllByDeletedAtIsNull();
-    }
+    // ------------------------------------------------------------------ foto
 
-    public BaseResponse<String> uploadFotoAngotaByNpa(Principal principal, String npa, MultipartFile file) {
-        final long start = System.nanoTime();
-        Anggota anggota = setReferenceAndValidateData(npa, file);
-        anggotaRepository.save(anggota);
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                "successfully changed foto anggota : " + anggota.getNama());
-    }
-
-    private Anggota setReferenceAndValidateData(String npa, MultipartFile file) {
-        Anggota anggota =
-                anggotaRepository.findByNpaAndDeletedAtIsNull(npa).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.code, GlobalMessage.ANGGOTA_NOT_FOUND.message));
-        String fileName = anggota.getNama().concat("_")
-                .concat(LocalDateTime.now().format(DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss")))
-                .concat(".")
-                .concat(Objects.requireNonNull(StringUtils.getFilenameExtension(file.getOriginalFilename())));
-        String prefixFileName = BASE_PREFIX_IMAGE_ANGGOTA
-                .concat(anggota.getPw().getNamaWilayah().trim()).concat(SLASH_STRING)
-                .concat(anggota.getPd().getNamaPd().trim()).concat(SLASH_STRING)
-                .concat(anggota.getPc().getNamaPc().trim()).concat(SLASH_STRING)
-                .concat(anggota.getNamaPj()).concat(SLASH_STRING)
-                .concat(fileName);
-        storageService.uploadFile(file, prefixFileName);
-        anggota.setFoto(fileName);
-        return anggota;
-    }
-
-    public Map<String, Object> downloadFotoAngotaByNpa(String npa, Principal principal) {
-        return getDownloadFotoMap(npa);
-    }
-
-    public BaseResponse<BaseImageDto> detailFotoAnggotaByNpa(Principal principal, String npa) {
-        return getDetailFoto(npa);
-    }
-
-    public BaseResponse<String> uploadFotoProfile(Principal principal, MultipartFile file) {
-        final long start = System.nanoTime();
-        Anggota anggota = setReferenceAndValidateData(principal.getName(), file);
-        anggotaRepository.save(anggota);
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                "Successfully changed your profile picture");
-    }
-
-    public BaseResponse<BaseImageDto> detailFotoProfile(Principal principal) {
-        String npa = principal.getName();
-        return getDetailFoto(npa);
-    }
-
-    private BaseResponse<BaseImageDto> getDetailFoto(String npa) {
-        final long start = System.nanoTime();
-        Anggota anggota = anggotaRepository.findByNpaAndDeletedAtIsNull(npa)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.NPA_NOT_FOUND.code,
-                        GlobalMessage.NPA_NOT_FOUND.message));
-        String prefixFotoLocated;
-        if ("default.png".equals(anggota.getFoto())) {
-            prefixFotoLocated = "static/".concat(anggota.getFoto());
-        } else {
-            prefixFotoLocated = BASE_PREFIX_IMAGE_ANGGOTA
-                    .concat(anggota.getPw().getNamaWilayah().trim()).concat(SLASH_STRING)
-                    .concat(anggota.getPd().getNamaPd().trim()).concat(SLASH_STRING)
-                    .concat(anggota.getPc().getNamaPc().trim()).concat(SLASH_STRING)
-                    .concat(anggota.getNamaPj()).concat(SLASH_STRING)
-                    .concat(anggota.getFoto());
+    /** Pastikan pengguna boleh membaca ({@code ubah=false}) atau mengubah foto anggota {@code npa}. */
+    @Transactional(readOnly = true)
+    public void wajibAksesFoto(Jwt jwt, String npa, boolean ubah) {
+        Anggota a = cariAktifByNpa(npa);
+        if (diriSendiri(jwt, a)) {
+            return;
         }
-        String imgScr = storageService.getUriEndPoint(prefixFotoLocated);
+        Akses.wajibSalahSatu(jwt, ubah ? IZIN_UBAH : IZIN_BACA);
+        CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), a);
+    }
 
-        BaseImageDto baseImageDto = BaseImageDto.builder()
-                .imgScr(imgScr)
+    public BaseResponse<String> uploadFotoAngotaByNpa(String npa, MultipartFile file) {
+        final long start = System.nanoTime();
+        Anggota anggota = unggahFoto(npa, file);
+        anggotaRepository.save(anggota);
+        return ResponseBuilder.buildResponse(HttpStatus.OK, (System.nanoTime() - start) / 1_000_000,
+                GlobalMessage.SUCCESS.message, "Foto " + anggota.getNama() + " diperbarui.");
+    }
+
+    @Transactional(readOnly = true)
+    public BaseResponse<BaseImageDto> detailFotoAnggotaByNpa(String npa) {
+        final long start = System.nanoTime();
+        Anggota anggota = cariAktifByNpa(npa);
+        BaseImageDto dto = BaseImageDto.builder()
+                .imgScr(storageService.getUriEndPoint(lokasiFoto(anggota)))
                 .name(anggota.getNama().concat("(" + anggota.getNpa() + ")")).build();
-        final long end = System.nanoTime();
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000), GlobalMessage.SUCCESS.message,
-                baseImageDto);
+        return ResponseBuilder.buildResponse(HttpStatus.OK, (System.nanoTime() - start) / 1_000_000,
+                GlobalMessage.SUCCESS.message, dto);
     }
 
-
-    public Map<String, Object> downloadProfilePhoto(Principal principal) {
-        return getDownloadFotoMap(principal.getName());
-    }
-
-    private Map<String, Object> getDownloadFotoMap(String npa) {
-        Anggota anggota = anggotaRepository.findByNpaAndDeletedAtIsNull(npa)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
-        String prefixFotoLocated;
-        if ("default.png".equals(anggota.getFoto())) {
-            prefixFotoLocated = "static/".concat(anggota.getFoto());
-        } else {
-            prefixFotoLocated = BASE_PREFIX_IMAGE_ANGGOTA
-                    .concat(anggota.getPw().getNamaWilayah().trim()).concat(SLASH_STRING)
-                    .concat(anggota.getPd().getNamaPd().trim()).concat(SLASH_STRING)
-                    .concat(anggota.getPc().getNamaPc().trim()).concat(SLASH_STRING)
-                    .concat(anggota.getNamaPj()).concat(SLASH_STRING)
-                    .concat(anggota.getFoto());
-        }
-
-        byte[] imageByte = storageService.downloadFile(prefixFotoLocated);
+    @Transactional(readOnly = true)
+    public Map<String, Object> downloadFotoAngotaByNpa(String npa) {
+        Anggota anggota = cariAktifByNpa(npa);
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put(DATA, imageByte);
+        result.put(DATA, storageService.downloadFile(lokasiFoto(anggota)));
         result.put(FILE_NAME, anggota.getFoto());
         return result;
     }
 
-    /**
-     * Soft delete Anggota by ID
-     *
-     * @param principal authenticated user
-     * @param idAnggota ID of the anggota to soft delete
-     * @return success response
-     */
-    public BaseResponse<String> softDelete(Principal principal, String idAnggota) {
-        final long start = System.nanoTime();
+    private Anggota unggahFoto(String npa, MultipartFile file) {
+        Anggota anggota = cariAktifByNpa(npa);
+        String fileName = anggota.getNama().concat("_")
+                .concat(LocalDateTime.now().format(DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss")))
+                .concat(".")
+                .concat(Objects.requireNonNull(StringUtils.getFilenameExtension(file.getOriginalFilename())));
+        storageService.uploadFile(file, folderFoto(anggota).concat(fileName));
+        anggota.setFoto(fileName);
+        return anggota;
+    }
 
-        // Find the anggota
-        Anggota anggota = anggotaRepository.findById(idAnggota)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
-
-        // Check if already deleted
-        if (anggota.getDeletedAt() != null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "ALREADY_DELETED",
-                    "Anggota has already been deleted");
+    private static String lokasiFoto(Anggota a) {
+        if (a.getFoto() == null || FOTO_DEFAULT.equals(a.getFoto())) {
+            return "static/" + FOTO_DEFAULT;
         }
-
-        // Get the current user
-        Login user = loginService.getUserByNpa(principal.getName());
-
-        // Set soft delete fields
-        anggota.setDeleted(true);
-        anggota.setDeletedAt(LocalDateTime.now());
-        anggota.setDeletedBy(user.getIdLogin());
-
-        // Save the changes
-        anggotaRepository.save(anggota);
-
-        final long end = System.nanoTime();
-        log.info("Soft deleted anggota: {} (NPA: {}) by user: {}",
-                anggota.getNama(), anggota.getNpa(), principal.getName());
-
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000),
-                GlobalMessage.SUCCESS.message,
-                "Successfully soft deleted anggota: " + anggota.getNama());
+        return folderFoto(a).concat(a.getFoto());
     }
 
-    /**
-     * Restore soft deleted Anggota by ID
-     *
-     * @param principal authenticated user
-     * @param idAnggota ID of the anggota to restore
-     * @return success response
-     */
-    public BaseResponse<String> restore(Principal principal, String idAnggota) {
-        final long start = System.nanoTime();
+    private static String folderFoto(Anggota a) {
+        return BASE_PREFIX_IMAGE_ANGGOTA
+                + bagian(a.getPw() != null ? a.getPw().getNamaWilayah() : null) + "/"
+                + bagian(a.getPd() != null ? a.getPd().getNamaPd() : null) + "/"
+                + bagian(a.getPc() != null ? a.getPc().getNamaPc() : null) + "/"
+                + bagian(a.getNamaPj()) + "/";
+    }
 
-        // Find the anggota (including soft deleted ones)
-        Anggota anggota = anggotaRepository.findById(idAnggota)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
+    private static String bagian(String s) {
+        return StringUtils.hasText(s) ? s.trim() : "-";
+    }
 
-        // Check if not deleted
-        if (anggota.getDeletedAt() == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "NOT_DELETED",
-                    "Anggota is not deleted and cannot be restored");
+    // ------------------------------------------------------------------ bantuan
+
+    private String pindahKeSampah(Jwt jwt, Anggota a) {
+        Akses.wajib(jwt, IZIN_HAPUS);
+        CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), a);
+        if (diriSendiri(jwt, a)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "HAPUS_DIRI_SENDIRI",
+                    "Ukhti tidak dapat menghapus data keanggotaan sendiri.");
         }
+        Login user = loginService.getUserByNpa(jwt.getSubject());
+        a.setDeleted(true);
+        a.setDeletedAt(LocalDateTime.now());
+        a.setDeletedBy(user.getIdLogin());
+        anggotaRepository.save(a);
+        log.info("Anggota {} dipindah ke tempat sampah oleh {}", a.getNpa(), jwt.getSubject());
+        return "Data " + a.getNama() + " dipindahkan ke tempat sampah.";
+    }
 
-        // Restore by clearing soft delete fields
-        anggota.setDeleted(false);
-        anggota.setDeletedAt(null);
-        anggota.setDeletedBy(null);
-        anggota.setUpdatedAt(LocalDateTime.now());
+    private static boolean diriSendiri(Jwt jwt, Anggota a) {
+        return jwt != null && jwt.getSubject() != null && jwt.getSubject().equalsIgnoreCase(a.getNpa());
+    }
 
-        // Save the changes
-        anggotaRepository.save(anggota);
+    private static void npaTetap(AnggotaRequestDto req, Anggota a) {
+        if (StringUtils.hasText(req.getNpa()) && !req.getNpa().trim().equals(a.getNpa())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "NPA_TETAP", "NPA tidak dapat diubah.");
+        }
+    }
 
-        final long end = System.nanoTime();
-        log.info("Restored anggota: {} (NPA: {}) by user: {}",
-                anggota.getNama(), anggota.getNpa(), principal.getName());
+    private Anggota cariAktifByNpa(String npa) {
+        return anggotaRepository.findByNpaAndDeletedAtIsNull(npa)
+                .orElseThrow(AnggotaService::tidakDitemukan);
+    }
 
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000),
-                GlobalMessage.SUCCESS.message,
-                "Successfully restored anggota: " + anggota.getNama());
+    private Anggota cariAktifById(String id) {
+        return anggotaRepository.findById(id)
+                .filter(a -> a.getDeletedAt() == null)
+                .orElseThrow(AnggotaService::tidakDitemukan);
+    }
+
+    private Anggota cariTerhapus(String id) {
+        Anggota a = anggotaRepository.findById(id).orElseThrow(AnggotaService::tidakDitemukan);
+        if (a.getDeletedAt() == null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "BELUM_DIHAPUS",
+                    "Data " + a.getNama() + " tidak ada di tempat sampah.");
+        }
+        return a;
+    }
+
+    private static BusinessException tidakDitemukan() {
+        return new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
+                "Data anggota tidak ditemukan.");
     }
 
     /**
-     * Soft delete Anggota by NPA
-     *
-     * @param principal authenticated user
-     * @param npa       NPA of the anggota to soft delete
-     * @return success response
+     * Salin field yang dikirim (bukan null) ke entity. {@code pengurus=false} untuk ubah data sendiri:
+     * field organisasi diabaikan. PD dan PW diturunkan dari PC bila PC dikirim, agar selalu konsisten.
      */
-    public BaseResponse<String> softDeleteByNpa(Principal principal, String npa) {
-        final long start = System.nanoTime();
-
-        // Find the anggota by NPA (only non-deleted records)
-        Anggota anggota = anggotaRepository.findByNpaAndDeletedAtIsNull(npa)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
-
-        // Get the current user
-        Login user = loginService.getUserByNpa(principal.getName());
-
-        // Set soft delete fields
-        anggota.setDeleted(true);
-        anggota.setDeletedAt(LocalDateTime.now());
-        anggota.setDeletedBy(user.getIdLogin());
-
-        // Save the changes
-        anggotaRepository.save(anggota);
-
-        final long end = System.nanoTime();
-        log.info("Soft deleted anggota by NPA: {} - {} by user: {}",
-                anggota.getNpa(), anggota.getNama(), principal.getName());
-
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000),
-                GlobalMessage.SUCCESS.message,
-                "Successfully soft deleted anggota: " + anggota.getNama() + " (NPA: " + anggota.getNpa() + ")");
+    void terapkan(AnggotaRequestDto r, Anggota a, boolean pengurus) {
+        set(r.getNama(), v -> a.setNama(v.trim()));
+        set(r.getTempat(), v -> a.setTempat(v.trim()));
+        if (r.getTanggalLahir() != null) {
+            a.setTanggalLahir(r.getTanggalLahir());
+        }
+        set(r.getStatusMerital(), v -> a.setStatusMerital(statusMerital(v)));
+        set(r.getPekerjaan(), v -> a.setPekerjaan(v.trim()));
+        set(r.getGolDarah(), v -> a.setGolDarah(golDarah(v)));
+        set(r.getEmail(), v -> a.setEmail(v.trim()));
+        set(r.getNoTelpon(), v -> a.setNoTelpon(v.trim()));
+        if (r.getNoTelpon2() != null) {
+            a.setNoTelpon2(r.getNoTelpon2().trim());
+        }
+        set(r.getAlamat(), v -> a.setAlamat(v.trim()));
+        if (r.getNik() != null) {
+            a.setNik(StringUtils.hasText(r.getNik()) ? r.getNik().trim() : null);
+        }
+        if (r.getKk() != null) {
+            a.setKk(StringUtils.hasText(r.getKk()) ? r.getKk().trim() : null);
+        }
+        if (r.getProvinsi() != null && StringUtils.hasText(r.getProvinsi().getId())) {
+            a.setProvinsi(helperUtilService.getProvinsiById(r.getProvinsi().getId()));
+        }
+        if (r.getKabupaten() != null && StringUtils.hasText(r.getKabupaten().getId())) {
+            a.setKabupaten(helperUtilService.getKabupatenById(r.getKabupaten().getId()));
+        }
+        if (r.getKecamatan() != null && StringUtils.hasText(r.getKecamatan().getId())) {
+            a.setKecamatan(helperUtilService.getKecamatanById(r.getKecamatan().getId()));
+        }
+        if (r.getDesa() != null && StringUtils.hasText(r.getDesa().getId())) {
+            a.setDesa(helperUtilService.getDesaByid(r.getDesa().getId()));
+        }
+        if (r.getJenjangPendidikan() != null && r.getJenjangPendidikan().getId() != null) {
+            a.setJenjangPendidikan(helperUtilService.getMasterPendidikanById(r.getJenjangPendidikan().getId()));
+        }
+        if (!pengurus) {
+            return;
+        }
+        set(r.getStatusAktif(), v -> a.setStatusAktif(statusAktif(v)));
+        set(r.getJenisKeanggotaan(), v -> a.setJenisKeanggotaan(jenisKeanggotaan(v)));
+        if (r.getMasaAktifKta() != null) {
+            a.setMasaAktifKta(r.getMasaAktifKta());
+        }
+        if (r.getLevelPkp() != null) {
+            a.setLevelPkp(r.getLevelPkp());
+        }
+        if (r.getIdOtonom() != null) {
+            a.setIdOtonom(r.getIdOtonom().shortValue());
+        }
+        if (r.getPj() != null) {
+            a.setPj(StringUtils.hasText(r.getPj()) ? r.getPj().trim() : null);
+        }
+        if (r.getNamaPj() != null) {
+            a.setNamaPj(StringUtils.hasText(r.getNamaPj()) ? r.getNamaPj().trim() : null);
+        }
+        terapkanJamiyyah(r, a);
     }
 
-    /**
-     * Permanently delete Anggota by ID (hard delete)
-     *
-     * @param principal authenticated user
-     * @param idAnggota ID of the anggota to permanently delete
-     * @return success response
-     */
-    public BaseResponse<String> permanentDelete(Principal principal, String idAnggota) {
-        final long start = System.nanoTime();
+    private void terapkanJamiyyah(AnggotaRequestDto r, Anggota a) {
+        String kdPc = r.getPc() != null ? r.getPc().getKdPc() : null;
+        String kdPd = r.getPd() != null ? r.getPd().getKdPd() : null;
+        String kdPw = r.getPw() != null ? r.getPw().getKdPw() : null;
+        if (StringUtils.hasText(kdPc)) {
+            Cabang pc = cabangService.getByKodeCabang(kdPc.trim());
+            a.setPc(pc);
+            if (StringUtils.hasText(pc.getKdPd())) {
+                kdPd = pc.getKdPd();
+            }
+        }
+        if (StringUtils.hasText(kdPd)) {
+            Daerah pd = daerahService.getByKodeDaerah(kdPd.trim());
+            a.setPd(pd);
+            if (StringUtils.hasText(pd.getKdPw())) {
+                kdPw = pd.getKdPw();
+            }
+        }
+        if (StringUtils.hasText(kdPw)) {
+            Wilayah pw = wilayahService.getByKodeWilayah(kdPw.trim());
+            a.setPw(pw);
+        }
+    }
 
-        // Find the anggota
-        Anggota anggota = anggotaRepository.findById(idAnggota)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, GlobalMessage.ANGGOTA_NOT_FOUND.code,
-                        GlobalMessage.ANGGOTA_NOT_FOUND.message));
+    /** Kolom wajib di t_anggota (NOT NULL); kumpulkan yang kosong supaya pesannya sekali jadi. */
+    static void validasiLengkap(Anggota a) {
+        List<String> kurang = new ArrayList<>();
+        if (!StringUtils.hasText(a.getNama())) kurang.add("nama");
+        if (!StringUtils.hasText(a.getTempat())) kurang.add("tempat lahir");
+        if (a.getTanggalLahir() == null) kurang.add("tanggal lahir");
+        if (a.getStatusMerital() == null) kurang.add("status pernikahan");
+        if (!StringUtils.hasText(a.getPekerjaan())) kurang.add("pekerjaan");
+        if (a.getGolDarah() == null) kurang.add("golongan darah");
+        if (!StringUtils.hasText(a.getEmail())) kurang.add("email");
+        if (!StringUtils.hasText(a.getNoTelpon())) kurang.add("nomor telepon");
+        if (!StringUtils.hasText(a.getAlamat())) kurang.add("alamat");
+        if (a.getProvinsi() == null) kurang.add("provinsi");
+        if (a.getKabupaten() == null) kurang.add("kabupaten/kota");
+        if (a.getKecamatan() == null) kurang.add("kecamatan");
+        if (a.getDesa() == null) kurang.add("desa/kelurahan");
+        if (a.getJenjangPendidikan() == null) kurang.add("pendidikan terakhir");
+        if (a.getPw() == null || a.getPd() == null || a.getPc() == null) kurang.add("PW/PD/PC");
+        if (!kurang.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "DATA_BELUM_LENGKAP",
+                    "Data belum lengkap: " + String.join(", ", kurang) + ".");
+        }
+    }
 
-        // Store info for logging before deletion
-        String npa = anggota.getNpa();
-        String nama = anggota.getNama();
+    private static void set(String nilai, Consumer<String> setter) {
+        if (StringUtils.hasText(nilai)) {
+            setter.accept(nilai);
+        }
+    }
 
-        // Permanently delete the record from database
-        anggotaRepository.delete(anggota);
+    private static String kunci(String v) {
+        return v.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+    }
 
-        final long end = System.nanoTime();
-        log.warn("PERMANENTLY DELETED anggota: {} (NPA: {}) by user: {}. This action cannot be undone!",
-                nama, npa, principal.getName());
+    static StatusMerital statusMerital(String v) {
+        return switch (kunci(v)) {
+            case "SINGLE", "LAJANG" -> StatusMerital.SINGLE;
+            case "MENIKAH" -> StatusMerital.MENIKAH;
+            case "JANDA", "DUDA" -> StatusMerital.JANDA;
+            default -> throw tidakValid("status pernikahan", v);
+        };
+    }
 
-        return ResponseBuilder.buildResponse(HttpStatus.OK, ((end - start) / 1000000),
-                GlobalMessage.SUCCESS.message,
-                "Successfully permanently deleted anggota: " + nama + " (NPA: " + npa + ")");
+    static GolDarah golDarah(String v) {
+        try {
+            return GolDarah.valueOf(kunci(v));
+        } catch (IllegalArgumentException e) {
+            throw tidakValid("golongan darah", v);
+        }
+    }
+
+    static JenisKeanggotaan jenisKeanggotaan(String v) {
+        return switch (kunci(v)) {
+            case "BIASA" -> JenisKeanggotaan.BIASA;
+            case "TERSIAR" -> JenisKeanggotaan.TERSIAR;
+            case "KEHORMATAN" -> JenisKeanggotaan.KEHORMATAN;
+            default -> throw tidakValid("jenis keanggotaan", v);
+        };
+    }
+
+    static StatusAktif statusAktif(String v) {
+        String k = kunci(v);
+        return switch (k) {
+            case "AKTIF", "ANGGOTA_BARU" -> StatusAktif.ACTIVE;
+            case "NON_AKTIF", "NONACTIVE" -> StatusAktif.NON_ACTIVE;
+            case "BELUM_HEREGISTRASI", "TIDAK_HER_REGISTRASI" -> StatusAktif.TIDAK_HEREGISTRASI;
+            default -> {
+                try {
+                    yield StatusAktif.valueOf(k);
+                } catch (IllegalArgumentException e) {
+                    throw tidakValid("status keanggotaan", v);
+                }
+            }
+        };
+    }
+
+    private static BusinessException tidakValid(String apa, String nilai) {
+        return new BusinessException(HttpStatus.BAD_REQUEST, "NILAI_TIDAK_VALID",
+                "Nilai " + apa + " tidak dikenal: " + nilai);
+    }
+
+    static AnggotaDto keDto(Anggota a) {
+        AnggotaDto dto = AnggotaDto.builder()
+                .id(a.getId())
+                .npa(a.getNpa())
+                .nama(a.getNama())
+                .tempat(a.getTempat())
+                .tanggalLahir(a.getTanggalLahir())
+                .statusMerital(a.getStatusMerital())
+                .pekerjaan(a.getPekerjaan())
+                .pj(a.getPj())
+                .namaPj(a.getNamaPj())
+                .golDarah(a.getGolDarah())
+                .email(a.getEmail())
+                .noTelpon(a.getNoTelpon())
+                .noTelpon2(a.getNoTelpon2())
+                .alamat(a.getAlamat())
+                .jenisKeanggotaan(a.getJenisKeanggotaan())
+                .statusAktif(a.getStatusAktif())
+                .nik(a.getNik())
+                .kk(a.getKk())
+                .ktpImage(a.getKtpImage())
+                .foto(a.getFoto())
+                .idOtonom(a.getIdOtonom())
+                .levelPkp(a.getLevelPkp())
+                .statusHer(a.getStatusHer())
+                .masaAktifKta(a.getMasaAktifKta())
+                .regDate(a.getRegDate())
+                .deletedAt(a.getDeletedAt())
+                .build();
+        if (a.getPw() != null) {
+            dto.setPw(PwDto.builder().kdPw(a.getPw().getKdPw()).namaWilayah(a.getPw().getNamaWilayah()).build());
+        }
+        if (a.getPd() != null) {
+            dto.setPd(PdDto.builder().kdPd(a.getPd().getKdPd()).namaPd(a.getPd().getNamaPd()).build());
+        }
+        if (a.getPc() != null) {
+            dto.setPc(PcDto.builder().kdPc(a.getPc().getKdPc()).namaPc(a.getPc().getNamaPc()).build());
+        }
+        if (a.getProvinsi() != null) {
+            dto.setProvinsi(ProvinsiDto.builder().id(a.getProvinsi().getId())
+                    .namaProvinsi(a.getProvinsi().getNamaProvinsi()).build());
+        }
+        if (a.getKabupaten() != null) {
+            dto.setKabupaten(KabupatenDto.builder().id(a.getKabupaten().getId()).nama(a.getKabupaten().getNama()).build());
+        }
+        if (a.getKecamatan() != null) {
+            dto.setKecamatan(KecamatanDto.builder().id(a.getKecamatan().getId()).nama(a.getKecamatan().getNama()).build());
+        }
+        if (a.getDesa() != null) {
+            dto.setDesa(DesaDto.builder().id(a.getDesa().getId()).nama(a.getDesa().getNama()).build());
+        }
+        MasterPendidikan p = a.getJenjangPendidikan();
+        if (p != null) {
+            dto.setJenjangPendidikan(MasterPendidikanDto.builder().id(p.getId()).pendidikan(p.getPendidikan()).build());
+        }
+        return dto;
+    }
+
+    private void kirimSambutan(Anggota a) {
+        String pw = a.getPw() != null ? a.getPw().getNamaWilayah() : "-";
+        String pd = a.getPd() != null ? a.getPd().getNamaPd() : "-";
+        String pc = a.getPc() != null ? a.getPc().getNamaPc() : "-";
+        try {
+            whatsAppService.sendWelcomeNotification(a.getNoTelpon(),
+                    whatsAppService.buildWelcomeMessage(a.getNama(), a.getNpa(), pw, pd, pc));
+        } catch (Exception e) {
+            log.error("Gagal mengirim WhatsApp sambutan untuk {}: {}", a.getNpa(), e.getMessage());
+        }
+        try {
+            mailService.sendHtmlEmail(a.getEmail(), "Selamat Datang di Sistem Annisa Online - Aktivasi Akun",
+                    mailService.buildWelcomeEmailHtml(a.getNama(), a.getNpa(), pw, pd, pc,
+                            whatsAppConfig.getRegistrationUrl()));
+        } catch (Exception e) {
+            log.error("Gagal mengirim email sambutan untuk {}: {}", a.getNpa(), e.getMessage());
+        }
     }
 }

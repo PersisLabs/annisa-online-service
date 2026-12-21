@@ -191,4 +191,7 @@ public class Anggota extends Auditable {
     private MasterPendidikan jenjangPendidikan;
 
     private short levelPkp;
+    /** Kolom lama (NOT NULL tanpa default); diisi 0 saat anggota baru dibuat. */
+    @Column(name = "level_tafiq")
+    private int levelTafiq;
 }

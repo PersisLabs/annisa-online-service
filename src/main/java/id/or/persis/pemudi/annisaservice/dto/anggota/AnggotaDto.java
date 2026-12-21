@@ -24,6 +24,7 @@ import lombok.experimental.SuperBuilder;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Created by IntelliJ IDEA.
@@ -39,6 +40,8 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AnggotaDto {
+    /** id_anggota; dipakai untuk ubah, pulihkan dan hapus permanen. */
+    private String id;
     private String npa;
 
     private String nama;
@@ -100,4 +103,13 @@ public class AnggotaDto {
     private MasterPendidikanDto jenjangPendidikan;
 
     private short levelPkp;
+    /** BELUM_BAYAR / SUDAH_BAYAR. */
+    private String statusHer;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy")
+    private LocalDate masaAktifKta;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy HH:mm:ss")
+    private LocalDateTime regDate;
+    /** Terisi hanya untuk data di tempat sampah. */
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy HH:mm:ss")
+    private LocalDateTime deletedAt;
 }

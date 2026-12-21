@@ -41,6 +41,15 @@ class AksesTest {
     }
 
     @Test
+    void salahSatuPermissionBerawalanCukup() {
+        Jwt j = jwt(List.of("admin_pc"), List.of("anggota.read_pc"));
+        assertThat(Akses.bolehSalahSatu(j, "anggota.read_")).isTrue();
+        assertThat(Akses.bolehSalahSatu(j, "anggota.update_")).isFalse();
+        assertThat(Akses.bolehSalahSatu(jwt(List.of("superadmin"), List.of()), "anggota.update_")).isTrue();
+        assertThat(Akses.bolehSalahSatu(null, "anggota.read_")).isFalse();
+    }
+
+    @Test
     void tanpaJwtDitolak() {
         assertThat(Akses.boleh(null, "otonom.read")).isFalse();
     }
