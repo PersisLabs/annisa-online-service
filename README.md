@@ -282,6 +282,8 @@ Lima image dan sepuluh backup terakhir disimpan; riwayat ada di `deploy.log`.
 
 Environment `dev`: variabel `AWS_ROLE_ARN`; secret `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS`,
 `DEV_WG_PRIVATE_KEY`, `DEV_WG_ADDRESS`.
+**Domain dev:** `https://apidev.annisaonline.id` (Cloudflare HTTPS → nginx :80 → `127.0.0.1:8098`), konfigurasi di
+`nginx/apidev.annisaonline.id.conf`.
 Jika `scripts/deploy-dev.sh` berubah, salin ulang ke `~/annisa-service/deploy-dev.sh` di server (forced command
 tidak bisa memperbarui dirinya sendiri).
 
