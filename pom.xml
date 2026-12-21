@@ -15,7 +15,7 @@
     <description>Annisa Service - Anggota Pemudi PERSIS API</description>
     <properties>
         <java.version>25</java.version>
-        <lombok.version>edge-SNAPSHOT</lombok.version>
+        <lombok.version>1.18.48</lombok.version>
         <spring-cloud.version>2026.0.1</spring-cloud.version>
         <aws.sdk.version>2.61.4</aws.sdk.version>
     </properties>
