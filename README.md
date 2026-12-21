@@ -1,11 +1,12 @@
-# Annisa Service
+# Annisa Online Service
 
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.6-brightgreen.svg)
-![Java](https://img.shields.io/badge/Java-21-orange.svg)
+[![CI](https://github.com/PersisLabs/annisa-online-service/actions/workflows/ci.yml/badge.svg)](https://github.com/PersisLabs/annisa-online-service/actions/workflows/ci.yml)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen.svg)
+![Java](https://img.shields.io/badge/Java-25-orange.svg)
 ![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
-Annisa Service is a comprehensive REST API service for managing Pemudi Persis member administration. This service
+Annisa Online Service (sebelumnya `annisa-service` di GitLab) is a comprehensive REST API service for managing Pemudi Persis member administration. This service
 provides secure, scalable backend functionality for member registration, profile management, training records,
 organizational data, and performance tracking. Built with love using Spring Boot and modern Java technologies.
 
@@ -73,8 +74,8 @@ Before running this application, ensure you have the following installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://gitlab.com/kominfo-pemuda-persis/annisa-online/annisa-service.git
-cd annisa-service
+git clone https://github.com/PersisLabs/annisa-online-service.git
+cd annisa-online-service
 ```
 
 ### 2. Database Setup
@@ -118,6 +119,18 @@ DB_NAME_DEV=annisa
 DB_USERNAME_DEV=your_username
 DB_PASSWORD_DEV=your_password
 ```
+
+#### JWT (wajib)
+
+```bash
+# Minimal 32 karakter. Aplikasi menolak start bila kosong atau terlalu pendek.
+JWT_SECRET=ganti_dengan_string_acak_minimal_32_karakter
+```
+
+Contoh membuat nilai acak: `openssl rand -base64 48`.
+
+> **Jangan pernah meng-commit kredensial asli** (JWT secret, AWS key, password SMTP, token WhatsApp).
+> Simpan di `.env` (sudah di-ignore) atau secret server/CI. Contoh variabel ada di `config/.env.example`.
 
 #### AWS Configuration
 
@@ -202,11 +215,41 @@ Health and monitoring endpoints are available at:
 
 ## Database Migration
 
-This project uses Flyway for database version control and migration.
+This project uses Flyway (via `spring-boot-starter-flyway`) for database version control and migration.
+Flyway automatically runs migrations on application startup.
 
-Migration scripts are located in: `src/main/resources/db/migration/dev/`
+Migration scripts are located in:
 
-Flyway automatically runs migrations on application startup. To run migrations manually:
+- `src/main/resources/db/migration/` — skema & data dasar
+- `src/main/resources/db/migration/dev/` — perbaikan khusus lingkungan dev
+
+### Format nama file
+
+Semua migrasi **wajib** memakai format:
+
+```
+Vx_DDMMYYYY_HHMM__DESCRIPTION.sql
+```
+
+| Bagian        | Arti                                         | Contoh                         |
+|---------------|----------------------------------------------|--------------------------------|
+| `x`           | Nomor urut berikutnya (lanjutkan yang terakhir) | `45`                        |
+| `DDMMYYYY`    | Tanggal pembuatan                            | `21122026`                     |
+| `HHMM`        | Jam pembuatan (24 jam)                       | `0815`                         |
+| `DESCRIPTION` | Huruf besar, angka, dan underscore           | `ADD_INDEX_ANGGOTA_NPA`        |
+
+Contoh: `V45_21122026_0815__ADD_INDEX_ANGGOTA_NPA.sql`
+
+Flyway membaca versinya sebagai `45.21122026.0815`, jadi urutan ditentukan oleh nomor `x` terlebih dahulu.
+Jangan mengubah migrasi yang sudah dijalankan; buat migrasi baru untuk setiap perubahan.
+
+CI menolak nama yang tidak sesuai format. Cek lokal:
+
+```bash
+bash scripts/check-flyway-names.sh
+```
+
+To run migrations manually:
 
 ```bash
 mvn flyway:migrate
@@ -301,8 +344,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## Contact & Support
 
-- **Project Link
-  **: [https://gitlab.com/kominfo-pemuda-persis/annisa-online/annisa-service](https://gitlab.com/kominfo-pemuda-persis/annisa-online/annisa-service)
+- **Project Link**: [https://github.com/PersisLabs/annisa-online-service](https://github.com/PersisLabs/annisa-online-service)
 - **Organization**: Kominfo Pemuda Persis
 - **Email**: pp.pemuda.persis@gmail.com
 
