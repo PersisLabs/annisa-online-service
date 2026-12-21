@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>org.pemudipersis</groupId>
@@ -16,7 +16,7 @@
     <properties>
         <java.version>25</java.version>
         <lombok.version>edge-SNAPSHOT</lombok.version>
-        <spring-cloud.version>2024.0.1</spring-cloud.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
         <aws.sdk.version>2.31.24</aws.sdk.version>
     </properties>
     <dependencies>
