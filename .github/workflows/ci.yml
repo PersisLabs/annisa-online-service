@@ -1,11 +1,11 @@
 name: CI
 
 # Satu workflow untuk CI dan CD dev:
-#   flyway -> build (test, JAR) -> docker (image ke Docker Hub hendisantika/annisa-online-service:<github.run_number>)
+#   flyway -> build (test, JAR) -> docker (image ke Amazon ECR Jakarta annisa-online-service:<github.run_number>)
 #   -> deploy-dev (VPN WireGuard + SSH forced command scripts/deploy-dev.sh di server dev).
 # docker & deploy-dev hanya untuk push ke main atau workflow_dispatch di main.
-# Secret repo: DOCKERHUB_USERNAME, DOCKERHUB_TOKEN (tanpa itu image hanya dibangun, deploy dilewati).
-# Environment "dev": secret DEV_SSH_HOST, DEV_SSH_USER, DEV_SSH_KEY, DEV_SSH_KNOWN_HOSTS,
+# Environment "dev": variabel AWS_ROLE_ARN (role IAM via OIDC, hanya boleh push ke repo ECR annisa-online-service);
+#                    secret DEV_SSH_HOST, DEV_SSH_USER, DEV_SSH_KEY, DEV_SSH_KNOWN_HOSTS,
 #                    DEV_WG_PRIVATE_KEY, DEV_WG_ADDRESS (peer gha-annisa-online-service-dev di wg-portal).
 on:
   push:
@@ -27,7 +27,8 @@ permissions:
   contents: read
 
 env:
-  IMAGE: hendisantika/annisa-online-service
+  AWS_REGION: ap-southeast-3
+  ECR_REPOSITORY: annisa-online-service
 
 jobs:
   flyway:
@@ -90,15 +91,16 @@ jobs:
           retention-days: 7
 
   docker:
-    name: Docker image
+    name: Docker image (ECR)
     needs: build
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
+    environment:
+      name: dev
+    permissions:
+      contents: read
+      id-token: write
     timeout-minutes: 20
-    env:
-      PUSH: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
-    outputs:
-      pushed: ${{ env.PUSH }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -111,34 +113,34 @@ jobs:
           name: annisa-online-service-jar
           path: dist
 
-      - name: Login Docker Hub
-        if: env.PUSH == 'true'
-        uses: docker/login-action@v4
+      - name: Login AWS (OIDC)
+        uses: aws-actions/configure-aws-credentials@v6
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Build (dan push) image
+      - name: Login ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & push image (tag = run number)
         env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
           TAG: ${{ github.run_number }}
         run: |
           set -- dist/*.jar; jar="$1"
           mkdir pkg && cp "$jar" pkg/app.jar && cp docker/Dockerfile pkg/Dockerfile
+          image="$REGISTRY/$ECR_REPOSITORY:$TAG"
           docker build --pull --build-arg JAR_FILE=app.jar \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
-            -t "$IMAGE:$TAG" pkg
-          if [ "$PUSH" = "true" ]; then
-            docker push "$IMAGE:$TAG"
-            echo "Image di-push: \`$IMAGE:$TAG\` (commit ${GITHUB_SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::Secret DOCKERHUB_USERNAME / DOCKERHUB_TOKEN belum diisi; image hanya dibangun, tidak di-push dan tidak dideploy."
-          fi
+            -t "$image" pkg
+          docker push "$image"
+          echo "Image di-push: \`$ECR_REPOSITORY:$TAG\` (ECR $AWS_REGION, commit ${GITHUB_SHA:0:7})" >> "$GITHUB_STEP_SUMMARY"
 
   deploy-dev:
     name: Deploy ke dev
     needs: docker
-    if: needs.docker.outputs.pushed == 'true'
     runs-on: ubuntu-latest
     environment:
       name: dev
@@ -158,7 +160,7 @@ jobs:
           WG_ADDRESS: ${{ secrets.DEV_WG_ADDRESS }}
         run: |
           if [ -z "$WG_PRIVATE_KEY" ] || [ -z "$WG_ADDRESS" ]; then
-            echo "::warning::Secret DEV_WG_PRIVATE_KEY / DEV_WG_ADDRESS belum diisi (peer gha-annisa-online-service-dev di wg-portal); deploy dilewati, image tetap ada di Docker Hub."
+            echo "::warning::Secret DEV_WG_PRIVATE_KEY / DEV_WG_ADDRESS belum diisi (peer gha-annisa-online-service-dev di wg-portal); deploy dilewati, image tetap ada di ECR."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -210,7 +212,7 @@ jobs:
 
       - name: Deploy annisa-online-service:${{ github.run_number }}
         if: steps.vpn.outputs.ok == 'true'
-        # Forced command deploy-dev.sh: hanya menerima "<nomor-run>", menarik image dari Docker Hub,
+        # Forced command deploy-dev.sh: hanya menerima "<nomor-run>", menarik image dari ECR,
         # backup DB, menjalankan ulang container dan rollback otomatis bila tidak sehat.
         env:
           HOST: ${{ secrets.DEV_SSH_HOST }}
