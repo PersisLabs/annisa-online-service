@@ -1,66 +1,51 @@
 #!/usr/bin/env bash
-# Deploy annisa-online-service di server dev. Dipanggil lewat SSH forced command dari workflow "CD Dev":
-#   tar -cz app.jar Dockerfile | ssh deployer@<server> <commit-sha>
-# Kunci deploy di ~/.ssh/authorized_keys dibatasi ke skrip ini:
-#   command="$HOME/annisa-service/deploy-dev.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 ...
-#
-# Langkah: bangun image bertag SHA -> backup DB -> ganti TAG_NUMBER di .env -> docker compose up -d
-# -> tunggu /actuator/health 200 -> bila gagal, kembali ke image sebelumnya (migrasi Flyway TIDAK dibatalkan;
-# pulihkan dari backup DB bila perlu).
+# Forced command kunci SSH deploy CI di server dev (~/.ssh/authorized_keys):
+#   command="/home/deployer/annisa-service/deploy-dev.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 ...
+# Hanya menerima "<nomor-run>": menarik image annisa-online-service:<nomor-run> dari Amazon ECR Jakarta,
+# membackup database, mengganti TAG_NUMBER di .env, docker compose up -d, menunggu /actuator/health = 200,
+# dan kembali ke image sebelumnya bila tidak sehat (migrasi Flyway TIDAK dibatalkan; pulihkan dari backup bila perlu).
 set -Eeuo pipefail
 
-APP_DIR="${APP_DIR:-$HOME/annisa-service}"
-IMAGE="annisa-online-service"
-HEALTH_URL="${HEALTH_URL:-http://localhost:8098/actuator/health}"
-HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-240}"
+APP_DIR="$(cd "$(dirname "$0")" && pwd)"
+AWS_REGION="ap-southeast-3"
+ECR_REPOSITORY="annisa-online-service"
+HEALTH_URL="http://localhost:8098/actuator/health"
+HEALTH_TIMEOUT=240
 KEEP_IMAGES=5
 KEEP_BACKUPS=10
 
-log() { printf '%s [deploy] %s\n' "$(date '+%F %T')" "$*" | tee -a "$APP_DIR/deploy.log" >&2; }
-
-TAG="${SSH_ORIGINAL_COMMAND:-${1:-}}"
-if [[ ! "$TAG" =~ ^[0-9a-f]{7,40}$ ]]; then
-  echo "Argumen harus SHA commit (7-40 heksadesimal)." >&2
+read -r TAG extra <<<"${SSH_ORIGINAL_COMMAND:-${1:-}}"
+if [[ -n "${extra:-}" || ! "${TAG:-}" =~ ^[0-9]{1,9}$ ]]; then
+  echo "Perintah ditolak. Format: <nomor-run>" >&2
   exit 2
 fi
-TAG="${TAG:0:7}"
 
-exec 9>"$APP_DIR/.deploy.lock"
-flock -n 9 || { echo "Deploy lain sedang berjalan." >&2; exit 3; }
-
-WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
-
-# Paket dari stdin: app.jar + Dockerfile
-tar -xz -C "$WORK" -f - app.jar Dockerfile
-[[ -s "$WORK/app.jar" && -s "$WORK/Dockerfile" ]] || { echo "Paket tidak lengkap." >&2; exit 4; }
-unzip -tqq "$WORK/app.jar" >/dev/null || { echo "app.jar rusak." >&2; exit 4; }
-
-# Mulai sini tetap jalan walau koneksi SSH workflow terputus.
-trap '' HUP
 cd "$APP_DIR"
-TS="$(date +%Y%m%d%H%M%S)"
-PREV_TAG="$(sed -n 's/^TAG_NUMBER=//p' .env)"
+log() { printf '%s %s\n' "$(date -Is)" "$*" | tee -a deploy.log >&2; }
+
+exec 9>.deploy.lock
+flock -w 600 9 || { echo "Deploy lain masih berjalan." >&2; exit 3; }
+trap '' HUP
+
+# Profil AWS CLI "persislabs" bila tersedia di server; selain itu kredensial default.
+if grep -qx persislabs <<<"$(aws configure list-profiles 2>/dev/null)"; then export AWS_PROFILE=persislabs; fi
+ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
+REGISTRY="$ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com"
+IMAGE_REPO="$REGISTRY/$ECR_REPOSITORY"
+aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
+
 PREV_REPO="$(sed -n 's/^REPOSITORY_ECR_URL=//p' .env)"
-log "mulai $TAG (sebelumnya ${PREV_REPO}:${PREV_TAG})"
+PREV_TAG="$(sed -n 's/^TAG_NUMBER=//p' .env)"
+log "mulai $ECR_REPOSITORY:$TAG (sebelumnya $PREV_REPO:$PREV_TAG)"
+docker pull -q "$IMAGE_REPO:$TAG" >/dev/null
 
-docker build -q --pull --build-arg JAR_FILE=app.jar \
-  --label org.opencontainers.image.revision="$TAG" \
-  --label org.opencontainers.image.source=https://github.com/PersisLabs/annisa-online-service \
-  -t "$IMAGE:$TAG" "$WORK" >/dev/null
-log "image $IMAGE:$TAG siap"
-
-# Backup DB sebelum migrasi Flyway (kredensial dari ~/.my.cnf)
+TS="$(date +%Y%m%d%H%M%S)"
 DB_NAME="$(sed -n 's/^DB_NAME=//p' .env)"
 mkdir -p backup && chmod 700 backup
-mysqldump --single-transaction --routines --triggers --no-tablespaces "$DB_NAME" | gzip >"backup/$DB_NAME-$TS-pre-$TAG.sql.gz"
-chmod 600 "backup/$DB_NAME-$TS-pre-$TAG.sql.gz"
-log "backup DB backup/$DB_NAME-$TS-pre-$TAG.sql.gz"
-
-set_image() {
-  sed -i -E "s#^REPOSITORY_ECR_URL=.*#REPOSITORY_ECR_URL=$1#; s#^TAG_NUMBER=.*#TAG_NUMBER=$2#" .env
-  docker compose up -d --remove-orphans >/dev/null 2>&1
-}
+BACKUP="backup/$DB_NAME-$TS-pre-$TAG.sql.gz"
+mysqldump --single-transaction --routines --triggers --no-tablespaces "$DB_NAME" | gzip >"$BACKUP"
+chmod 600 "$BACKUP"
+log "backup DB $BACKUP"
 
 wait_healthy() {
   local deadline=$((SECONDS + HEALTH_TIMEOUT))
@@ -73,21 +58,22 @@ wait_healthy() {
 }
 
 cp -p .env ".env.bak-$TS"
-set_image "$IMAGE" "$TAG"
+sed -i -E "s#^REPOSITORY_ECR_URL=.*#REPOSITORY_ECR_URL=$IMAGE_REPO#; s#^TAG_NUMBER=.*#TAG_NUMBER=$TAG#" .env
+docker compose up -d >/dev/null 2>&1
 if wait_healthy; then
-  log "SUKSES $IMAGE:$TAG sehat"
+  log "SUKSES $ECR_REPOSITORY:$TAG sehat"
 else
-  log "GAGAL $IMAGE:$TAG tidak sehat dalam ${HEALTH_TIMEOUT}s; log terakhir:"
-  docker compose logs --no-color --tail 60 2>&1 | grep -vE 'DB: ' | tail -40 >&2 || true
-  log "rollback ke ${PREV_REPO}:${PREV_TAG}"
+  log "GAGAL $ECR_REPOSITORY:$TAG tidak sehat dalam ${HEALTH_TIMEOUT}s, kembali ke $PREV_REPO:$PREV_TAG"
+  docker compose logs --no-color --tail 60 2>&1 | grep -v 'DB: ' | tail -40 >&2 || true
   cp -p ".env.bak-$TS" .env
   docker compose up -d >/dev/null 2>&1
-  if wait_healthy; then log "rollback sehat"; else log "rollback JUGA tidak sehat, perlu dicek manual"; fi
+  if wait_healthy; then log "ROLLBACK sehat"; else log "ROLLBACK juga tidak sehat, perlu dicek manual"; fi
   exit 1
 fi
 
-# Bersih-bersih: simpan beberapa image, backup DB dan .env terakhir
-docker images "$IMAGE" --format '{{.CreatedAt}}\t{{.Tag}}' | sort -r | awk -F'\t' -v keep="$KEEP_IMAGES" -v cur="$TAG" \
-  'NR>keep && $2!=cur {print $2}' | while read -r old; do docker rmi "$IMAGE:$old" >/dev/null 2>&1 || true; done
-ls -1t backup/*.sql.gz 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
-ls -1t .env.bak-* 2>/dev/null | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
+# Simpan beberapa image, backup DB dan .env terakhir
+docker images "$IMAGE_REPO" --format '{{.Tag}}' | grep -E '^[0-9]+$' | sort -rn | tail -n +$((KEEP_IMAGES + 1)) |
+  while read -r old; do [[ "$old" == "$TAG" ]] || docker rmi "$IMAGE_REPO:$old" >/dev/null 2>&1 || true; done
+find backup -name '*.sql.gz' -printf '%T@ %p\n' | sort -rn | tail -n +$((KEEP_BACKUPS + 1)) | cut -d' ' -f2- | xargs -r rm -f
+find . -maxdepth 1 -name '.env.bak-*' -printf '%T@ %p\n' | sort -rn | tail -n +$((KEEP_BACKUPS + 1)) | cut -d' ' -f2- | xargs -r rm -f
+echo "$ECR_REPOSITORY:$TAG berjalan"

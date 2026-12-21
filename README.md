@@ -267,17 +267,23 @@ mvn flyway:clean     # Clean database (use with caution!)
 
 ## Deployment (Dev)
 
-Setiap push ke `main` yang lolos workflow **CI** otomatis dideploy ke server dev oleh workflow **CD Dev**
-(`.github/workflows/cd-dev.yml`). Deploy manual: tab *Actions* → *CD Dev* → *Run workflow* (memakai run CI sukses terakhir).
+Setiap push ke `main` yang lolos workflow **CI** diproses workflow **CD Dev** (`.github/workflows/cd-dev.yml`).
+Jalankan manual: tab *Actions* → *CD Dev* → *Run workflow* (memakai run CI sukses terakhir).
 
-1. CD mengambil artifact JAR dari run CI, mengemasnya bersama `docker/Dockerfile`, lalu mengirimnya lewat SSH.
-2. Kunci SSH deploy di server dibatasi *forced command* ke `scripts/deploy-dev.sh` (tanpa shell, pty, maupun forwarding).
-3. `deploy-dev.sh` di server: membangun image `annisa-online-service:<sha>`, membackup database, mengganti
-   `TAG_NUMBER` di `.env`, menjalankan `docker compose up -d`, lalu menunggu `/actuator/health` = 200.
-   Bila tidak sehat, otomatis kembali ke image sebelumnya (migrasi Flyway tidak dibatalkan; pulihkan dari backup bila perlu).
-   Lima image dan sepuluh backup terakhir disimpan; riwayat ada di `deploy.log`.
+**Image:** JAR hasil CI dibangun menjadi image dan di-push ke Amazon ECR Jakarta
+repo `annisa-online-service` (region `ap-southeast-3`) dengan tag **nomor run GitHub Actions**
+(`github.run_number`; tag *immutable*, 30 image terakhir disimpan). Login AWS memakai OIDC: variabel environment `dev`
+`AWS_ROLE_ARN` menunjuk role yang hanya boleh push ke repo ECR ini.
 
-Secret ada di GitHub environment `dev`: `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS`.
+**Deploy:** runner masuk VPN WireGuard tim (peer `gha-annisa-online-service-dev` di wg-portal; tanpa secret VPN, deploy
+dilewati dengan peringatan dan image tetap ada di ECR), lalu SSH ke server dev dengan kunci yang dibatasi *forced command*
+`scripts/deploy-dev.sh`. Skrip itu hanya menerima `<nomor-run>`: menarik image dari ECR (profil AWS CLI `persislabs` bila
+ada), membackup database, mengganti `TAG_NUMBER` di `.env`, `docker compose up -d`, menunggu `/actuator/health` = 200,
+dan kembali ke image sebelumnya bila tidak sehat (migrasi Flyway tidak dibatalkan; pulihkan dari backup bila perlu).
+Lima image dan sepuluh backup terakhir disimpan; riwayat ada di `deploy.log`.
+
+Environment `dev`: variabel `AWS_ROLE_ARN`; secret `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS`,
+`DEV_WG_PRIVATE_KEY`, `DEV_WG_ADDRESS`.
 Jika `scripts/deploy-dev.sh` berubah, salin ulang ke `~/annisa-service/deploy-dev.sh` di server (forced command
 tidak bisa memperbarui dirinya sendiri).
 
