@@ -1,0 +1,113 @@
+spring:
+  application:
+    name: annisa-service
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3311}/${DB_NAME:annisa}?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=Asia/Jakarta&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:yu71}
+    password: ${DB_PASSWORD:53cret}
+    testWhileIdle: true
+    validationQuery: SELECT 1
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      auto-commit: true
+      pool-name: AnnisaHikariCP
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      default_schema: annisa
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+      hibernate.cache.use_second_level_cache: false
+      hibernate.cache.use_query_cache: false
+      hibernate.generate_statistics: false
+      hibernate.hbm2ddl.auto: none
+  servlet:
+    multipart:
+      enabled: true
+      file-size-threshold: 2MB
+      max-file-size: 5MB
+      max-request-size: 10MB
+  docker:
+    compose:
+      enabled: false
+      file: compose.yml
+      lifecycle-management: start_and_stop
+  config:
+    activate:
+      on-profile: default
+  flyway:
+    schemas: ${DB_NAME:annisaonline_dev}
+    locations: classpath:db/migration,classpath:db/migration/dev
+    baselineOnMigrate: true
+mail:
+  host: ${MAIL_HOST:smtp-relay.brevo.com}
+  port: ${MAIL_PORT:587}
+  username: ${MAIL_USERNAME:}
+  password: ${MAIL_PASSWORD:}
+  from: ${MAIL_FROM:noreply@annisaonline.id}
+whatsapp:
+  api-url: ${WHATSAPP_API_URL}
+  token: ${WHATSAPP_TOKEN}
+  image-url: ${WHATSAPP_IMAGE_URL}
+  delay: ${WHATSAPP_DELAY}
+  registration-url: ${WHATSAPP_REGISTRATION_URL:https://dev.annisaonline.id/register}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    shutdown:
+      enabled: true
+  info:
+    git:
+      mode: full
+cloud:
+  aws:
+    region:
+      static: ${AWS_DEFAULT_REGION:ap-southeast-1}
+      auto: true
+      access-key: ${AWS_ACCESS_KEY_ID:}
+      access-secret: ${AWS_SECRET_ACCESS_KEY:}
+    stack:
+      auto: false
+sentry:
+  dsn: ${SENTRY_DNS:}
+  enable-tracing: true
+  traces-sample-rate: 0.3
+logging:
+  level:
+    org.springframework.web: ERROR
+    id.or.pemudapersis.kominfo.annisaservice: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: ./logs/annisa-service.log
+
+app:
+  description: 'Annisa Service - Anggota Pemudi PERSIS API'
+  version: '0.0.1'
+application:
+  bucket:
+    name: ${AWS_BUCKET_NAME:}
+#Swagger
+springdoc:
+  swagger-ui:
+    path: /swagger-ui
+  api-docs:
+    path: /v3/api-docs
+aws:
+  region: ${AWS_DEFAULT_REGION:ap-southeast-1}
+  access-key: ${AWS_ACCESS_KEY_ID:}
+  access-secret: ${AWS_SECRET_ACCESS_KEY:}
+jwt:
+  # Wajib dari environment (minimal 32 karakter); jangan pernah menaruh nilai asli di repo.
+  secret: ${JWT_SECRET}

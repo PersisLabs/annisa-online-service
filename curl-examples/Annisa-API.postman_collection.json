@@ -1,0 +1,452 @@
+{
+  "info": {
+    "name": "Annisa Service - Anggota API",
+    "description": "REST API collection for managing Anggota (Members) in Annisa Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{JWT_TOKEN}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "JWT_TOKEN",
+      "value": "YOUR_JWT_TOKEN_HERE",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Anggota - Create",
+      "item": [
+        {
+          "name": "Create New Anggota (Complete Data)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"npa\": \"10012345\",\n  \"nama\": \"Siti Nurhaliza\",\n  \"tempat\": \"Jakarta\",\n  \"tanggalLahir\": \"15-08-1995\",\n  \"statusMerital\": \"Single\",\n  \"pekerjaan\": \"Guru\",\n  \"pw\": {\n    \"kdPw\": \"01\"\n  },\n  \"pd\": {\n    \"kdPd\": \"001\"\n  },\n  \"pc\": {\n    \"kdPc\": \"0001\"\n  },\n  \"pj\": \"00001\",\n  \"namaPj\": \"PJ Jakarta Pusat\",\n  \"desa\": {\n    \"id\": \"3175010001\"\n  },\n  \"provinsi\": {\n    \"id\": \"31\"\n  },\n  \"kabupaten\": {\n    \"id\": \"3175\"\n  },\n  \"kecamatan\": {\n    \"id\": \"3175010\"\n  },\n  \"golDarah\": \"A\",\n  \"email\": \"siti.nurhaliza@example.com\",\n  \"noTelpon\": \"081234567890\",\n  \"alamat\": \"Jl. Merdeka No. 123, Jakarta Pusat\",\n  \"jenisKeanggotaan\": \"Biasa\",\n  \"statusAktif\": \"Aktif\",\n  \"idOtonom\": 1,\n  \"jenjangPendidikan\": {\n    \"id\": 5\n  },\n  \"masaAktifKta\": \"31-12-2025\",\n  \"regDate\": \"09-10-2025 15:30:00\",\n  \"levelTafiq\": \"Level 3\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota"
+              ]
+            },
+            "description": "Create a new member with complete information"
+          }
+        },
+        {
+          "name": "Create New Anggota (Minimal Data)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"npa\": \"10012346\",\n  \"nama\": \"Fatimah Azzahra\",\n  \"email\": \"fatimah.azzahra@example.com\",\n  \"pw\": {\n    \"kdPw\": \"02\"\n  },\n  \"pd\": {\n    \"kdPd\": \"002\"\n  },\n  \"pc\": {\n    \"kdPc\": \"0002\"\n  },\n  \"provinsi\": {\n    \"id\": \"32\"\n  },\n  \"kabupaten\": {\n    \"id\": \"3201\"\n  },\n  \"kecamatan\": {\n    \"id\": \"3201010\"\n  },\n  \"desa\": {\n    \"id\": \"3201010001\"\n  },\n  \"jenjangPendidikan\": {\n    \"id\": 3\n  },\n  \"jenisKeanggotaan\": \"Biasa\",\n  \"statusAktif\": \"Aktif\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota"
+              ]
+            },
+            "description": "Create a new member with minimal required fields"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anggota - Read",
+      "item": [
+        {
+          "name": "Get All Anggota",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota?page=0&size=20&sort=nama,asc",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "nama,asc"
+                }
+              ]
+            },
+            "description": "Get all members with pagination"
+          }
+        },
+        {
+          "name": "Get Anggota by NPA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/npa/10012345",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "npa",
+                "10012345"
+              ]
+            },
+            "description": "Get member details by their NPA"
+          }
+        },
+        {
+          "name": "Get Total Anggota Count",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/count",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "count"
+              ]
+            },
+            "description": "Get total count of non-deleted members"
+          }
+        },
+        {
+          "name": "Check Anggota Existence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"npa\": \"10012345\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/check",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "check"
+              ]
+            },
+            "description": "Check if a member exists by their NPA"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anggota - Update",
+      "item": [
+        {
+          "name": "Update Anggota by ID",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"npa\": \"10012345\",\n  \"nama\": \"Siti Nurhaliza (Updated)\",\n  \"email\": \"siti.updated@example.com\",\n  \"noTelpon\": \"081234567899\",\n  \"pw\": {\n    \"kdPw\": \"01\"\n  },\n  \"pd\": {\n    \"kdPd\": \"001\"\n  },\n  \"pc\": {\n    \"kdPc\": \"0001\"\n  },\n  \"provinsi\": {\n    \"id\": \"31\"\n  },\n  \"kabupaten\": {\n    \"id\": \"3175\"\n  },\n  \"kecamatan\": {\n    \"id\": \"3175010\"\n  },\n  \"desa\": {\n    \"id\": \"3175010001\"\n  },\n  \"jenjangPendidikan\": {\n    \"id\": 5\n  },\n  \"jenisKeanggotaan\": \"Biasa\",\n  \"statusAktif\": \"Aktif\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/ANGGOTA_ID",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "ANGGOTA_ID"
+              ]
+            },
+            "description": "Update existing member by their ID"
+          }
+        },
+        {
+          "name": "Update Current User Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"npa\": \"10012345\",\n  \"nama\": \"Updated Name\",\n  \"email\": \"updated@example.com\",\n  \"pw\": {\n    \"kdPw\": \"01\"\n  },\n  \"pd\": {\n    \"kdPd\": \"001\"\n  },\n  \"pc\": {\n    \"kdPc\": \"0001\"\n  },\n  \"provinsi\": {\n    \"id\": \"31\"\n  },\n  \"kabupaten\": {\n    \"id\": \"3175\"\n  },\n  \"kecamatan\": {\n    \"id\": \"3175010\"\n  },\n  \"desa\": {\n    \"id\": \"3175010001\"\n  },\n  \"jenjangPendidikan\": {\n    \"id\": 5\n  }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/current/10012345",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "current",
+                "10012345"
+              ]
+            },
+            "description": "Update the current authenticated user's profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anggota - Photo",
+      "item": [
+        {
+          "name": "Upload Anggota Photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/photo/10012345",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "photo",
+                "10012345"
+              ]
+            },
+            "description": "Upload or update photo for a member"
+          }
+        },
+        {
+          "name": "Get Anggota Photo Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/photo/10012345",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "photo",
+                "10012345"
+              ]
+            },
+            "description": "Get photo URL and details for a member"
+          }
+        },
+        {
+          "name": "Download Anggota Photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/photo/10012345/download",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "photo",
+                "10012345",
+                "download"
+              ]
+            },
+            "description": "Download photo file for a member"
+          }
+        },
+        {
+          "name": "Upload Profile Photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/profile/photo",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "profile",
+                "photo"
+              ]
+            },
+            "description": "Upload profile photo for current user"
+          }
+        },
+        {
+          "name": "Get Profile Photo Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/profile/photo",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "profile",
+                "photo"
+              ]
+            },
+            "description": "Get profile photo details for current user"
+          }
+        },
+        {
+          "name": "Download Profile Photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/profile/photo/download",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "profile",
+                "photo",
+                "download"
+              ]
+            },
+            "description": "Download profile photo for current user"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anggota - Other",
+      "item": [
+        {
+          "name": "Send Email to Anggota",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"npa\": \"10012345\",\n  \"email\": \"siti.nurhaliza@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/v1/anggota/send-email",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "anggota",
+                "send-email"
+              ]
+            },
+            "description": "Send welcome or notification email to a member"
+          }
+        }
+      ]
+    }
+  ]
+}

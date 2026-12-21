@@ -1,0 +1,55 @@
+services:
+  mysql:
+    image: mysql:9.4.0
+    container_name: mysql_annisa
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: yu71
+      MYSQL_DATABASE: annisaonline_dev
+      MYSQL_USER: yu71
+      MYSQL_PASSWORD: 53cret
+    ports:
+      - "3311:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h localhost -u yu71 -p53cret || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin_annisa
+    restart: always
+    ports:
+      - "8082:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: yu71
+      PMA_PASSWORD: 53cret
+      MYSQL_ROOT_PASSWORD: yu71
+      UPLOAD_LIMIT: 100M
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+#  app:
+#    build:
+#      context: .
+#      dockerfile: docker/Dockerfile
+#    container_name: annisa_service
+#    depends_on:
+#      mysql:
+#        condition: service_healthy
+#    ports:
+#      - "8080:8080"
+#    environment:
+#      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/annisa?createDatabaseIfNotExist=true&useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=Asia/Jakarta&useSSL=false&allowPublicKeyRetrieval=true
+#      - SPRING_DATASOURCE_USERNAME=yu71
+#      - SPRING_DATASOURCE_PASSWORD=53cret
+#      - SPRING_PROFILES_ACTIVE=default
+
+volumes:
+  mysql_data:

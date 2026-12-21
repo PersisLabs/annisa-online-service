@@ -1,0 +1,40 @@
+# gitleaks configuration.
+#
+# Added as part of kominfo-pemuda-persis/ana-new#705: a real AWS key sat in a
+# public repository for years, so AWS kept reporting it as exposed no matter how
+# often it was rotated. This config backs the secret_scan CI job.
+#
+# The scan runs against the working tree (--no-git), not history. Existing
+# history still contains secrets in several repos, so a history scan would fail
+# every pipeline. Purging history is tracked separately.
+title = "secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dependencies, build output and local runtime state"
+
+paths = [
+    '''^vendor/''',
+    '''^node_modules/''',
+    '''^storage/''',
+    '''^bootstrap/cache/''',
+    '''^public/js/plugins/''',
+    '''^public/vendor/''',
+    '''^dist/''',
+    '''^build/''',
+    '''^out/''',
+    '''^coverage/''',
+    '''^\.gradle/''',
+    '''^ios/Pods/''',
+    '''^\.idea/''',
+    '''\.lock$''',
+    '''\.min\.(js|css)$''',
+    '''^\.env$''',
+]
+
+regexes = [
+    # Google's publicly documented reCAPTCHA test credentials.
+    '''6LeIxAcTAAAA[A-Za-z0-9_-]+''',
+]

@@ -1,0 +1,317 @@
+# Annisa Service
+
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.6-brightgreen.svg)
+![Java](https://img.shields.io/badge/Java-21-orange.svg)
+![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+
+Annisa Service is a comprehensive REST API service for managing Pemudi Persis member administration. This service
+provides secure, scalable backend functionality for member registration, profile management, training records,
+organizational data, and performance tracking. Built with love using Spring Boot and modern Java technologies.
+
+## Table of Contents
+
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Running the Application](#running-the-application)
+- [API Documentation](#api-documentation)
+- [Database Migration](#database-migration)
+- [Testing](#testing)
+- [Project Structure](#project-structure)
+- [Built With](#built-with)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Features
+
+- **Member Management**: Complete CRUD operations for member profiles
+- **Training Records**: Track member training and certifications
+- **Organization Hierarchy**: Manage organizational structure (PW/PC/PD/PJ levels)
+- **Performance Tracking**: Monitor and evaluate member performance across organizational levels
+- **Family Data**: Manage member family information
+- **Education & Employment**: Track educational background and employment history
+- **Skills & Competencies**: Record member skills and competencies
+- **Mutation Management**: Handle member transfers between organizational units
+- **File Upload**: AWS S3 integration for document and image management
+- **Email Notifications**: Automated email notifications for various events
+- **Security**: OAuth2 authentication and authorization
+- **API Documentation**: Interactive API documentation with Swagger/OpenAPI
+- **Monitoring**: Spring Boot Actuator for health checks and metrics
+- **Error Tracking**: Sentry integration for error monitoring and tracking
+
+## Technology Stack
+
+- **Framework**: Spring Boot 3.5.6
+- **Language**: Java 21
+- **Database**: MySQL 8.0
+- **ORM**: Spring Data JPA / Hibernate
+- **Migration**: Flyway
+- **Security**: Spring Security with OAuth2
+- **Documentation**: SpringDoc OpenAPI 3 (Swagger)
+- **Cloud Storage**: AWS S3
+- **Email**: Spring Mail
+- **Monitoring**: Spring Boot Actuator
+- **Error Tracking**: Sentry
+- **Build Tool**: Maven
+- **Container**: Docker & Docker Compose
+
+## Prerequisites
+
+Before running this application, ensure you have the following installed:
+
+1. **[JDK 21](https://adoptium.net/)** or later
+2. **[Maven 3.8+](https://maven.apache.org/download.cgi)**
+3. **[MySQL 8.0+](https://dev.mysql.com/downloads/mysql/)**
+4. **[Docker](https://www.docker.com/get-started)** (optional, for containerized deployment)
+5. **AWS Account** (for S3 file storage)
+
+## Installation
+
+### 1. Clone the Repository
+
+```bash
+git clone https://gitlab.com/kominfo-pemuda-persis/annisa-online/annisa-service.git
+cd annisa-service
+```
+
+### 2. Database Setup
+
+Create a MySQL database:
+
+```sql
+CREATE
+DATABASE annisa CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### 3. Configure Application Properties
+
+Update `src/main/resources/application.yml` with your database credentials:
+
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/annisa
+    username: your_mysql_username
+    password: your_mysql_password
+```
+
+### 4. Install Dependencies
+
+```bash
+mvn clean install
+```
+
+## Configuration
+
+### Environment Variables
+
+For production deployment, set the following environment variables:
+
+#### Database Configuration
+
+```bash
+DB_SERVER_DEV=localhost:3306
+DB_NAME_DEV=annisa
+DB_USERNAME_DEV=your_username
+DB_PASSWORD_DEV=your_password
+```
+
+#### AWS Configuration
+
+```bash
+AWS_DEFAULT_REGION=ap-southeast-1
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_BUCKET_NAME=your_bucket_name
+```
+
+#### Email Configuration
+
+```bash
+SPRING_MAIL_USERNAME=your_email@example.com
+SPRING_MAIL_PASSWORD=your_email_password
+```
+
+#### Monitoring
+
+```bash
+SENTRY_DNS=your_sentry_dsn
+```
+
+### Application Profiles
+
+The application supports multiple profiles:
+
+- **default**: Local development (uses local MySQL on port 3308)
+- **dev**: Development environment (uses environment variables)
+- **prod**: Production environment
+
+Activate a profile:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+## Running the Application
+
+### Option 1: Maven
+
+```bash
+mvn clean spring-boot:run
+```
+
+The application will start on `http://localhost:8080`
+
+### Option 2: Docker Compose
+
+The application includes Docker Compose support for easy development:
+
+```bash
+docker-compose -f compose.yml up
+```
+
+This will start both the application and MySQL database in containers.
+
+### Option 3: Build JAR and Run
+
+```bash
+mvn clean package
+java -jar target/annisa-service-0.0.1.jar
+```
+
+## API Documentation
+
+### Swagger UI
+
+Once the application is running, access the interactive API documentation:
+
+**Swagger UI**: [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
+
+**OpenAPI JSON**: [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs)
+
+### Actuator Endpoints
+
+Health and monitoring endpoints are available at:
+
+**Health Check**: [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health)
+
+**All Endpoints**: [http://localhost:8080/actuator](http://localhost:8080/actuator)
+
+## Database Migration
+
+This project uses Flyway for database version control and migration.
+
+Migration scripts are located in: `src/main/resources/db/migration/dev/`
+
+Flyway automatically runs migrations on application startup. To run migrations manually:
+
+```bash
+mvn flyway:migrate
+```
+
+Other useful Flyway commands:
+
+```bash
+mvn flyway:info      # Show migration status
+mvn flyway:validate  # Validate migrations
+mvn flyway:clean     # Clean database (use with caution!)
+```
+
+## Testing
+
+### Run All Tests
+
+```bash
+mvn test
+```
+
+### Run Specific Test Class
+
+```bash
+mvn test -Dtest=YourTestClassName
+```
+
+### Test Coverage
+
+```bash
+mvn clean test jacoco:report
+```
+
+Coverage report will be available at: `target/site/jacoco/index.html`
+
+## Project Structure
+
+```
+annisa-service/
+├── src/
+│   ├── main/
+│   │   ├── java/org/pemudipersis/annisaservice/
+│   │   │   ├── config/          # Configuration classes
+│   │   │   ├── constant/        # Application constants
+│   │   │   ├── dto/             # Data Transfer Objects
+│   │   │   ├── entity/          # JPA entities
+│   │   │   ├── exception/       # Custom exceptions
+│   │   │   ├── repository/      # Database repositories
+│   │   │   ├── request/         # Request models
+│   │   │   ├── response/        # Response models
+│   │   │   ├── service/         # Business logic
+│   │   │   └── util/            # Utility classes
+│   │   └── resources/
+│   │       ├── db/migration/    # Flyway migration scripts
+│   │       └── application.yml  # Application configuration
+│   └── test/                    # Test classes
+├── docker/                      # Docker configuration
+├── pom.xml                      # Maven configuration
+└── README.md
+```
+
+## Built With
+
+- **[Spring Boot](https://spring.boot)** - Application framework
+- **[Spring Data JPA](https://spring.io/projects/spring-data-jpa)** - Data persistence
+- **[Spring Security](https://spring.io/projects/spring-security)** - Authentication & authorization
+- **[Hibernate](https://hibernate.org/)** - ORM framework
+- **[Flyway](https://flywaydb.org/)** - Database migration
+- **[MySQL](https://www.mysql.com/)** - Database
+- **[Lombok](https://projectlombok.org/)** - Boilerplate code reduction
+- **[ModelMapper](http://modelmapper.org/)** - Object mapping
+- **[SpringDoc OpenAPI](https://springdoc.org/)** - API documentation
+- **[AWS SDK](https://aws.amazon.com/sdk-for-java/)** - Cloud services integration
+- **[Sentry](https://sentry.io/)** - Error tracking
+- **[Docker](https://www.docker.com/)** - Containerization
+
+## Contributing
+
+Contributions are welcome! Please follow these steps:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+Please ensure your code follows the project's coding standards and includes appropriate tests.
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Contact & Support
+
+- **Project Link
+  **: [https://gitlab.com/kominfo-pemuda-persis/annisa-online/annisa-service](https://gitlab.com/kominfo-pemuda-persis/annisa-online/annisa-service)
+- **Organization**: Kominfo Pemuda Persis
+- **Email**: pp.pemuda.persis@gmail.com
+
+## Acknowledgments
+
+- Pemudi Persis organization for supporting this project
+- All contributors who have helped shape this service
+- Spring Boot community for excellent documentation and support
+
+---
+
+Made with ❤️ by Kominfo Pemuda Persis
