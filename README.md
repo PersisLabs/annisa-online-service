@@ -270,19 +270,17 @@ mvn flyway:clean     # Clean database (use with caution!)
 Setiap push ke `main` yang lolos workflow **CI** diproses workflow **CD Dev** (`.github/workflows/cd-dev.yml`).
 Jalankan manual: tab *Actions* → *CD Dev* → *Run workflow* (memakai run CI sukses terakhir).
 
-**Image:** JAR hasil CI dibangun menjadi image dan di-push ke Amazon ECR Jakarta
-repo `annisa-online-service` (region `ap-southeast-3`) dengan tag **nomor run GitHub Actions**
-(`github.run_number`; tag *immutable*, 30 image terakhir disimpan). Login AWS memakai OIDC: variabel environment `dev`
-`AWS_ROLE_ARN` menunjuk role yang hanya boleh push ke repo ECR ini.
+**Image:** JAR hasil CI dibangun menjadi image dan di-push ke Docker Hub
+`hendisantika/annisa-online-service:<nomor-run>` (tag = `github.run_number`), hanya bila secret repo
+`DOCKERHUB_USERNAME` dan `DOCKERHUB_TOKEN` sudah diisi; tanpa itu image hanya dibangun dan deploy dilewati.
 
 **Deploy:** runner masuk VPN WireGuard tim (peer `gha-annisa-online-service-dev` di wg-portal; tanpa secret VPN, deploy
-dilewati dengan peringatan dan image tetap ada di ECR), lalu SSH ke server dev dengan kunci yang dibatasi *forced command*
-`scripts/deploy-dev.sh`. Skrip itu hanya menerima `<nomor-run>`: menarik image dari ECR (profil AWS CLI `persislabs` bila
-ada), membackup database, mengganti `TAG_NUMBER` di `.env`, `docker compose up -d`, menunggu `/actuator/health` = 200,
+dilewati dengan peringatan dan image tetap ada di Docker Hub), lalu SSH ke server dev dengan kunci yang dibatasi *forced command*
+`scripts/deploy-dev.sh`. Skrip itu hanya menerima `<nomor-run>`: menarik image dari Docker Hub, membackup database, mengganti `TAG_NUMBER` di `.env`, `docker compose up -d`, menunggu `/actuator/health` = 200,
 dan kembali ke image sebelumnya bila tidak sehat (migrasi Flyway tidak dibatalkan; pulihkan dari backup bila perlu).
 Lima image dan sepuluh backup terakhir disimpan; riwayat ada di `deploy.log`.
 
-Environment `dev`: variabel `AWS_ROLE_ARN`; secret `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS`,
+Secret repo: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`. Environment `dev`: secret `DEV_SSH_HOST`, `DEV_SSH_USER`, `DEV_SSH_KEY`, `DEV_SSH_KNOWN_HOSTS`,
 `DEV_WG_PRIVATE_KEY`, `DEV_WG_ADDRESS`.
 Jika `scripts/deploy-dev.sh` berubah, salin ulang ke `~/annisa-service/deploy-dev.sh` di server (forced command
 tidak bisa memperbarui dirinya sendiri).

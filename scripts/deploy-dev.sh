@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Forced command kunci SSH deploy CI di server dev (~/.ssh/authorized_keys):
 #   command="/home/deployer/annisa-service/deploy-dev.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 ...
-# Hanya menerima "<nomor-run>": menarik image annisa-online-service:<nomor-run> dari Amazon ECR Jakarta,
+# Hanya menerima "<nomor-run>": menarik image hendisantika/annisa-online-service:<nomor-run> dari Docker Hub,
 # membackup database, mengganti TAG_NUMBER di .env, docker compose up -d, menunggu /actuator/health = 200,
 # dan kembali ke image sebelumnya bila tidak sehat (migrasi Flyway TIDAK dibatalkan; pulihkan dari backup bila perlu).
 set -Eeuo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
-AWS_REGION="ap-southeast-3"
-ECR_REPOSITORY="annisa-online-service"
+IMAGE_REPO="hendisantika/annisa-online-service"
 HEALTH_URL="http://localhost:8098/actuator/health"
 HEALTH_TIMEOUT=240
 KEEP_IMAGES=5
@@ -27,16 +26,9 @@ exec 9>.deploy.lock
 flock -w 600 9 || { echo "Deploy lain masih berjalan." >&2; exit 3; }
 trap '' HUP
 
-# Profil AWS CLI "persislabs" bila tersedia di server; selain itu kredensial default.
-if grep -qx persislabs <<<"$(aws configure list-profiles 2>/dev/null)"; then export AWS_PROFILE=persislabs; fi
-ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
-REGISTRY="$ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com"
-IMAGE_REPO="$REGISTRY/$ECR_REPOSITORY"
-aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
-
 PREV_REPO="$(sed -n 's/^REPOSITORY_ECR_URL=//p' .env)"
 PREV_TAG="$(sed -n 's/^TAG_NUMBER=//p' .env)"
-log "mulai $ECR_REPOSITORY:$TAG (sebelumnya $PREV_REPO:$PREV_TAG)"
+log "mulai $IMAGE_REPO:$TAG (sebelumnya $PREV_REPO:$PREV_TAG)"
 docker pull -q "$IMAGE_REPO:$TAG" >/dev/null
 
 TS="$(date +%Y%m%d%H%M%S)"
@@ -61,9 +53,9 @@ cp -p .env ".env.bak-$TS"
 sed -i -E "s#^REPOSITORY_ECR_URL=.*#REPOSITORY_ECR_URL=$IMAGE_REPO#; s#^TAG_NUMBER=.*#TAG_NUMBER=$TAG#" .env
 docker compose up -d >/dev/null 2>&1
 if wait_healthy; then
-  log "SUKSES $ECR_REPOSITORY:$TAG sehat"
+  log "SUKSES $IMAGE_REPO:$TAG sehat"
 else
-  log "GAGAL $ECR_REPOSITORY:$TAG tidak sehat dalam ${HEALTH_TIMEOUT}s, kembali ke $PREV_REPO:$PREV_TAG"
+  log "GAGAL $IMAGE_REPO:$TAG tidak sehat dalam ${HEALTH_TIMEOUT}s, kembali ke $PREV_REPO:$PREV_TAG"
   docker compose logs --no-color --tail 60 2>&1 | grep -v 'DB: ' | tail -40 >&2 || true
   cp -p ".env.bak-$TS" .env
   docker compose up -d >/dev/null 2>&1
@@ -76,4 +68,4 @@ docker images "$IMAGE_REPO" --format '{{.Tag}}' | grep -E '^[0-9]+$' | sort -rn 
   while read -r old; do [[ "$old" == "$TAG" ]] || docker rmi "$IMAGE_REPO:$old" >/dev/null 2>&1 || true; done
 find backup -name '*.sql.gz' -printf '%T@ %p\n' | sort -rn | tail -n +$((KEEP_BACKUPS + 1)) | cut -d' ' -f2- | xargs -r rm -f
 find . -maxdepth 1 -name '.env.bak-*' -printf '%T@ %p\n' | sort -rn | tail -n +$((KEEP_BACKUPS + 1)) | cut -d' ' -f2- | xargs -r rm -f
-echo "$ECR_REPOSITORY:$TAG berjalan"
+echo "$IMAGE_REPO:$TAG berjalan"
