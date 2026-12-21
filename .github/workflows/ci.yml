@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Check migration file names (Vx_DDMMYYYY_HHMM__DESCRIPTION.sql)
         run: bash scripts/check-flyway-names.sh
@@ -57,7 +57,7 @@ jobs:
       JWT_SECRET: ci-only-jwt-secret-for-tests-0123456789abcdef
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Java 25
         uses: actions/setup-java@v5
