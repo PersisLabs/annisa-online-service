@@ -6,11 +6,11 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.JenisPendidikan;
+import id.or.persis.pemudi.annisaservice.util.converter.JenisPendidikanConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -71,7 +71,7 @@ public class Pendidikan {
     private int tahunKeluar;
 
     @Column(name = "jenisPendidikan", columnDefinition = "ENUM('FORMAL', 'NON FORMAL')")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = JenisPendidikanConverter.class)
     private JenisPendidikan jenisPendidikan;
 
     @CreatedDate

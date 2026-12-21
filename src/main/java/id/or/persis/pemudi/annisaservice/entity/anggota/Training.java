@@ -8,11 +8,11 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.JenisTraining;
+import id.or.persis.pemudi.annisaservice.util.converter.JenisTrainingConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -66,7 +66,7 @@ public class Training {
     private String tempat;
 
     @Column(name = "jenis", columnDefinition = "ENUM('TRAINING PEMUDA', 'TRAINING LUAR PEMUDA')")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = JenisTrainingConverter.class)
     private JenisTraining jenis;
 
     @JsonDeserialize(using = LocalDateDeserializer.class)

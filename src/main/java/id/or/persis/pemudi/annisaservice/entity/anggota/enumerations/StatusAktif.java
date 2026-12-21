@@ -14,6 +14,8 @@ public enum StatusAktif {
     NON_ACTIVE("002"),
     TIDAK_HEREGISTRASI("003"),
     MUTASI_KE_PERSISTRI("004"),
+    /** Nilai produksi {@code MUTASI}. */
+    MUTASI("006"),
     MENINGGAL("005"),
     MENGUNDURKAN_DIRI("005");
 

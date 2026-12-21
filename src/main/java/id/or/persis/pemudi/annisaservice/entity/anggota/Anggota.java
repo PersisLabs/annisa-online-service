@@ -20,10 +20,13 @@ import id.or.persis.pemudi.annisaservice.service.anggota.JenisKeanggotaan;
 import id.or.persis.pemudi.annisaservice.service.anggota.StatusMerital;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
+import id.or.persis.pemudi.annisaservice.util.converter.StatusMeritalConverter;
+import id.or.persis.pemudi.annisaservice.util.converter.GolDarahConverter;
+import id.or.persis.pemudi.annisaservice.util.converter.JenisKeanggotaanConverter;
+import id.or.persis.pemudi.annisaservice.util.converter.StatusAktifConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -84,7 +87,7 @@ public class Anggota extends Auditable {
     private LocalDate tanggalLahir;
 
     @Column(name = "status_merital", columnDefinition = "ENUM('SINGLE', 'MENIKAH', 'JANDA')")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = StatusMeritalConverter.class)
     private StatusMerital statusMerital;
 
     @Column(name = "pekerjaan")
@@ -124,7 +127,7 @@ public class Anggota extends Auditable {
     private Kecamatan kecamatan;
 
     @Column(name = "gol_darah", columnDefinition = "ENUM('A', 'B', 'AB', 'O')")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = GolDarahConverter.class)
     private GolDarah golDarah;
 
     @Email
@@ -142,12 +145,12 @@ public class Anggota extends Auditable {
     private String alamat;
 
     @Column(name = "jenis_keanggotaan", columnDefinition = "ENUM('TERSIAR', 'BIASA')")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = JenisKeanggotaanConverter.class)
     private JenisKeanggotaan jenisKeanggotaan;
 
     @Column(name = "status_aktif", columnDefinition = "ENUM('ACTIVE', 'NON-ACTIVE', 'TIDAK HEREGISTRASI', 'MUTASI KE " +
             "PERSISTRI', 'MENINGGAL', 'MENGUNDURKAN DIRI')")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = StatusAktifConverter.class)
     private StatusAktif statusAktif;
 
     @Column(name = "nik")

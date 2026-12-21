@@ -8,11 +8,12 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.Hubungan;
 import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.Status;
 import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Otonom;
+import id.or.persis.pemudi.annisaservice.util.converter.HubunganConverter;
+import id.or.persis.pemudi.annisaservice.util.converter.StatusKeanggotaanKeluargaConverter;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -62,7 +63,7 @@ public class Keluarga implements Serializable {
     private String namaKeluarga;
 
     @Column(name = "hubungan", columnDefinition = "ENUM('AYAH', 'IBU', 'SUAMI', 'ANAK')")
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = HubunganConverter.class)
     private Hubungan hubungan;
 
     private int jumlahAnak;
@@ -75,8 +76,8 @@ public class Keluarga implements Serializable {
 
     private String keterangan;
 
-    @Column(name = "status_anggota", columnDefinition = "ENUM('ANGGOTA','NON ANGGOTA')")
-    @Enumerated(EnumType.STRING)
+    @Column(name = "status_anggota", columnDefinition = "ENUM('Anggota','Bukan Anggota')")
+    @Convert(converter = StatusKeanggotaanKeluargaConverter.class)
     private Status statusAnggota;
 
     @CreatedDate
