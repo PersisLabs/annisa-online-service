@@ -13,5 +13,7 @@ public enum Hubungan {
     AYAH,
     IBU,
     SUAMI,
-    ANAK
+    ANAK,
+    /** Nilai yang ada di database produksi (lihat migrasi V46). */
+    ISTRI
 }

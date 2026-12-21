@@ -11,5 +11,7 @@ package id.or.persis.pemudi.annisaservice.service.anggota;
  */
 public enum JenisKeanggotaan {
     BIASA,
-    TERSIAR
+    TERSIAR,
+    /** Nilai yang ada di database produksi (lihat migrasi V46). */
+    KEHORMATAN
 }

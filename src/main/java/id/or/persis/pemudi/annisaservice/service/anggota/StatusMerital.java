@@ -12,5 +12,7 @@ package id.or.persis.pemudi.annisaservice.service.anggota;
 public enum StatusMerital {
     SINGLE,
     MENIKAH,
-    JANDA
+    JANDA,
+    /** Nilai yang ada di database produksi (lihat migrasi V46). */
+    DUDA
 }
