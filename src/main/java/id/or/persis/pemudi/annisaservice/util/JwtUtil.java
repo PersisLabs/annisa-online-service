@@ -12,6 +12,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -96,14 +97,23 @@ public class JwtUtil {
      */
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
-
         // Add roles/authorities to claims
         String roles = userDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.joining(","));
         claims.put("roles", roles);
-
         return createToken(claims, userDetails.getUsername());
+    }
+
+    /**
+     * Token dengan subject NPA, klaim "roles" (nama role) dan "permissions" (modul.aksi).
+     * SecurityConfig memetakan keduanya menjadi authority ROLE_&lt;role&gt; dan &lt;modul.aksi&gt;.
+     */
+    public String generateToken(String npa, List<String> roles, List<String> permissions) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("roles", roles);
+        claims.put("permissions", permissions);
+        return createToken(claims, npa);
     }
 
     /**

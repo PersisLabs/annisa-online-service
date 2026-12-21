@@ -46,8 +46,14 @@ public class LoginResponse {
     @Schema(description = "User's email", example = "siti.nurhaliza@example.com")
     private String email;
 
-    @Schema(description = "User's roles/authorities")
+    @Schema(description = "Nama role user (t_role.name)", example = "[\"admin_pw\"]")
     private List<String> roles;
+
+    @Schema(description = "Permission dari semua role aktif, format modul.aksi", example = "[\"anggota.read_pw\"]")
+    private List<String> permissions;
+
+    @Schema(description = "Cakupan wilayah data yang boleh diakses")
+    private CakupanWilayah wilayah;
 
     @Schema(description = "Login timestamp")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MM-yyyy HH:mm:ss")

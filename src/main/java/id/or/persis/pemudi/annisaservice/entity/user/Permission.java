@@ -9,6 +9,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -44,8 +45,10 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@IdClass(PermissionId.class)
 public class Permission implements Serializable {
 
+    @Id
     @ManyToOne
     @JoinColumn(name = "role_id", nullable = false)
     private Role role;
@@ -54,6 +57,7 @@ public class Permission implements Serializable {
     @Column(name = "module")
     private String module;
 
+    @Id
     @Column(name = "permission")
     private String permission;
 

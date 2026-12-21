@@ -95,6 +95,9 @@ logging:
 app:
   description: 'Annisa Service - Anggota Pemudi PERSIS API'
   version: '0.0.1'
+  cors:
+    # Origin frontend yang boleh memanggil API (dipisah koma).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,https://new-dev.annisaonline.id}
 application:
   bucket:
     name: ${AWS_BUCKET_NAME:}

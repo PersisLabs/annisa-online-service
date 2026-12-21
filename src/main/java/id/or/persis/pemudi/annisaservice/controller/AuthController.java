@@ -1,5 +1,6 @@
 package id.or.persis.pemudi.annisaservice.controller;
 
+import id.or.persis.pemudi.annisaservice.dto.auth.ChangePasswordRequest;
 import id.or.persis.pemudi.annisaservice.dto.auth.LoginRequest;
 import id.or.persis.pemudi.annisaservice.dto.auth.LoginResponse;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
@@ -16,6 +17,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -99,6 +103,26 @@ public class AuthController {
      * @param refreshToken refresh token
      * @return new JWT token
      */
+    @GetMapping("/me")
+    @Operation(summary = "Profil sesi",
+            description = "NPA, nama, role, permission, dan cakupan wilayah user dari token yang dipakai")
+    public ResponseEntity<BaseResponse<LoginResponse>> me(@AuthenticationPrincipal Jwt jwt) {
+        final long start = System.nanoTime();
+        LoginResponse response = authService.me(jwt.getSubject());
+        return ResponseEntity.ok(ResponseBuilder.buildResponse(
+                HttpStatus.OK, (System.nanoTime() - start) / 1000000, "Success", response));
+    }
+
+    @PostMapping("/change-password")
+    @Operation(summary = "Ganti kata sandi", description = "Mengganti kata sandi user yang sedang login")
+    public ResponseEntity<BaseResponse<Void>> changePassword(@AuthenticationPrincipal Jwt jwt,
+                                                             @Valid @RequestBody ChangePasswordRequest request) {
+        final long start = System.nanoTime();
+        authService.changePassword(jwt.getSubject(), request);
+        return ResponseEntity.ok(ResponseBuilder.buildResponse(
+                HttpStatus.OK, (System.nanoTime() - start) / 1000000, "Kata sandi berhasil diganti", null));
+    }
+
     /*
     @PostMapping("/refresh")
     @Operation(

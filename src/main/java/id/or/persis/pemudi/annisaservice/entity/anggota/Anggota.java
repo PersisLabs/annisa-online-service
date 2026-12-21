@@ -153,6 +153,10 @@ public class Anggota extends Auditable {
     @Convert(converter = StatusAktifConverter.class)
     private StatusAktif statusAktif;
 
+    /** BELUM_BAYAR / SUDAH_BAYAR; hanya dibaca (kolom NOT NULL dengan default di database). */
+    @Column(name = "status_her", insertable = false, updatable = false)
+    private String statusHer;
+
     @Column(name = "nik")
     private String nik;
 
