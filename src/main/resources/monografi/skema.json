@@ -1,0 +1,1659 @@
+{
+ "bagian": [
+  {
+   "kode": "kontak",
+   "nama": "Kontak & alamat"
+  },
+  {
+   "kode": "geografis",
+   "nama": "Data geografis"
+  },
+  {
+   "kode": "pimpinan",
+   "nama": "Data pimpinan (tasykil)"
+  },
+  {
+   "kode": "ngantor",
+   "nama": "Waktu ngantor & musyawarah"
+  },
+  {
+   "kode": "anggota",
+   "nama": "Data keanggotaan"
+  },
+  {
+   "kode": "mantan",
+   "nama": "Data mantan anggota"
+  },
+  {
+   "kode": "dakwah",
+   "nama": "Da'wah"
+  }
+ ],
+ "tingkat": {
+  "pw": [
+   {
+    "kolom": "email",
+    "label": "Email",
+    "tipe": "email",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 50
+   },
+   {
+    "kolom": "no_kontak",
+    "label": "Nomor telepon",
+    "tipe": "tel",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 15
+   },
+   {
+    "kolom": "alamat_utama",
+    "label": "Alamat lengkap",
+    "tipe": "teks_panjang",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 500
+   },
+   {
+    "kolom": "alamat_alternatif",
+    "label": "Alamat alternatif",
+    "tipe": "teks_panjang",
+    "bagian": "kontak",
+    "tabel": "m",
+    "maks": 500,
+    "kosong": ""
+   },
+   {
+    "kolom": "latitude",
+    "label": "Latitude (garis lintang)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "longitude",
+    "label": "Longitude (garis bujur)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "luas",
+    "label": "Luas wilayah kerja (km²)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "bw_utara",
+    "label": "Batas wilayah utara",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_selatan",
+    "label": "Batas wilayah selatan",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_timur",
+    "label": "Batas wilayah timur",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_barat",
+    "label": "Batas wilayah barat",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "jarak_dari_ibukota_negara",
+    "label": "Jarak ke ibu kota negara (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "jarak_dari_ibukota_provinsi",
+    "label": "Jarak ke ibu kota provinsi (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "ketua",
+    "label": "Ketua",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_ketua",
+    "label": "Wakil ketua",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "sekretaris",
+    "label": "Sekretaris",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_sekretaris",
+    "label": "Wakil sekretaris",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bendahara",
+    "label": "Bendahara",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_bendahara",
+    "label": "Wakil bendahara",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_organisasi",
+    "label": "Bidang organisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_organisasi",
+    "label": "Wakil bidang organisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_kaderisasi",
+    "label": "Bidang kaderisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_kaderisasi",
+    "label": "Wakil bidang kaderisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_advokasi",
+    "label": "Bidang advokasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_advokasi",
+    "label": "Wakil bidang advokasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_pendidikan",
+    "label": "Bidang pendidikan",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_pendidikan",
+    "label": "Wakil bidang pendidikan",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_dakwah",
+    "label": "Bidang da'wah",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_dakwah",
+    "label": "Wakil bidang da'wah",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_komunikasi_media",
+    "label": "Bidang komunikasi & media informasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_komunikasi_media",
+    "label": "Wakil bidang komunikasi & media informasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_hal",
+    "label": "Bidang hubungan antar lembaga (HAL)",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_hal",
+    "label": "Wakil bidang hubungan antar lembaga (HAL)",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_seni_budaya",
+    "label": "Bidang seni & budaya",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_seni_budaya",
+    "label": "Wakil bidang seni & budaya",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_pengabdian_masyarakat",
+    "label": "Bidang pengabdian pada masyarakat",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_pengabdian_masyarakat",
+    "label": "Wakil bidang pengabdian pada masyarakat",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_ekonomi",
+    "label": "Bidang ekonomi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_ekonomi",
+    "label": "Wakil bidang ekonomi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_lingkungan",
+    "label": "Bidang lingkungan hidup",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_lingkungan",
+    "label": "Wakil bidang lingkungan hidup",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat1",
+    "label": "Penasehat 1",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat2",
+    "label": "Penasehat 2",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat3",
+    "label": "Penasehat 3",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat4",
+    "label": "Penasehat 4",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "pembantu_umum3",
+    "label": "Pembantu umum",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "hari",
+    "label": "Hari ngantor",
+    "tipe": "hari",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true,
+    "opsi": [
+     "Ahad",
+     "Senin",
+     "Selasa",
+     "Rabu",
+     "Kamis",
+     "Jum'at",
+     "Sabtu"
+    ]
+   },
+   {
+    "kolom": "pukul",
+    "label": "Pukul",
+    "tipe": "jam",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "muswil_terakhir_m",
+    "label": "Muswil terakhir (Masehi)",
+    "tipe": "tanggal",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "muswil_terakhir_h",
+    "label": "Muswil terakhir (Hijriah)",
+    "tipe": "hijriah",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "anggota_biasa",
+    "label": "Anggota biasa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   },
+   {
+    "kolom": "anggota_tersiar",
+    "label": "Anggota tersiar",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   },
+   {
+    "kolom": "anggota_istimewa",
+    "label": "Anggota istimewa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   }
+  ],
+  "pd": [
+   {
+    "kolom": "email",
+    "label": "Email",
+    "tipe": "email",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 50
+   },
+   {
+    "kolom": "no_kontak",
+    "label": "Nomor telepon",
+    "tipe": "tel",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 15
+   },
+   {
+    "kolom": "alamat_utama",
+    "label": "Alamat lengkap",
+    "tipe": "teks_panjang",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 500
+   },
+   {
+    "kolom": "alamat_alternatif",
+    "label": "Alamat alternatif",
+    "tipe": "teks_panjang",
+    "bagian": "kontak",
+    "tabel": "m",
+    "maks": 500,
+    "kosong": ""
+   },
+   {
+    "kolom": "latitude",
+    "label": "Latitude (garis lintang)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "longitude",
+    "label": "Longitude (garis bujur)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "luas",
+    "label": "Luas wilayah kerja (km²)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "bw_utara",
+    "label": "Batas wilayah utara",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_selatan",
+    "label": "Batas wilayah selatan",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_timur",
+    "label": "Batas wilayah timur",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_barat",
+    "label": "Batas wilayah barat",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "jarak_dari_ibukota_negara",
+    "label": "Jarak ke ibu kota negara (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "jarak_dari_ibukota_provinsi",
+    "label": "Jarak ke ibu kota provinsi (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "jarak_dari_ibukota_kabupaten",
+    "label": "Jarak ke ibu kota kabupaten/kota (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "ketua",
+    "label": "Ketua",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_ketua",
+    "label": "Wakil ketua",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "sekretaris",
+    "label": "Sekretaris",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_sekretaris",
+    "label": "Wakil sekretaris",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bendahara",
+    "label": "Bendahara",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_bendahara",
+    "label": "Wakil bendahara",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_kaderisasi",
+    "label": "Bidang kaderisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_organisasi",
+    "label": "Bidang organisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_advokasi",
+    "label": "Bidang advokasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_pendidikan",
+    "label": "Bidang pendidikan",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_dakwah",
+    "label": "Bidang da'wah",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_seni_dan_budaya",
+    "label": "Bidang seni & budaya",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_ekonomi",
+    "label": "Bidang ekonomi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_pengabdian_masyarakat",
+    "label": "Bidang pengabdian masyarakat",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_lingkungan_hidup",
+    "label": "Bidang lingkungan hidup",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_hubungan_antar_lembaga",
+    "label": "Bidang hubungan antar lembaga",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_kominfo",
+    "label": "Bidang komunikasi & informasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasihat",
+    "label": "Penasihat",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "hari",
+    "label": "Hari ngantor",
+    "tipe": "hari",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true,
+    "opsi": [
+     "Ahad",
+     "Senin",
+     "Selasa",
+     "Rabu",
+     "Kamis",
+     "Jum'at",
+     "Sabtu"
+    ]
+   },
+   {
+    "kolom": "pukul",
+    "label": "Pukul",
+    "tipe": "jam",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "musda_terakhir_m",
+    "label": "Musda terakhir (Masehi)",
+    "tipe": "tanggal",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "musda_terakhir_h",
+    "label": "Musda terakhir (Hijriah)",
+    "tipe": "hijriah",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "anggota_biasa",
+    "label": "Anggota biasa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   },
+   {
+    "kolom": "anggota_tersiar",
+    "label": "Anggota tersiar",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   },
+   {
+    "kolom": "anggota_istimewa",
+    "label": "Anggota istimewa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   }
+  ],
+  "pc": [
+   {
+    "kolom": "email",
+    "label": "Email",
+    "tipe": "email",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 50
+   },
+   {
+    "kolom": "no_kontak",
+    "label": "Nomor telepon",
+    "tipe": "tel",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 15
+   },
+   {
+    "kolom": "alamat_utama",
+    "label": "Alamat lengkap",
+    "tipe": "teks_panjang",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 500
+   },
+   {
+    "kolom": "alamat_alternatif",
+    "label": "Alamat alternatif",
+    "tipe": "teks_panjang",
+    "bagian": "kontak",
+    "tabel": "m",
+    "maks": 500,
+    "kosong": ""
+   },
+   {
+    "kolom": "latitude",
+    "label": "Latitude (garis lintang)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "longitude",
+    "label": "Longitude (garis bujur)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "luas",
+    "label": "Luas wilayah kerja (km²)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "bw_utara",
+    "label": "Batas wilayah utara",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_selatan",
+    "label": "Batas wilayah selatan",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_timur",
+    "label": "Batas wilayah timur",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_barat",
+    "label": "Batas wilayah barat",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 75,
+    "kosong": ""
+   },
+   {
+    "kolom": "jarak_dari_ibukota_negara",
+    "label": "Jarak ke ibu kota negara (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "jarak_dari_ibukota_provinsi",
+    "label": "Jarak ke ibu kota provinsi (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "jarak_dari_ibukota_kabupaten",
+    "label": "Jarak ke ibu kota kabupaten/kota (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "ketua",
+    "label": "Ketua",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_ketua",
+    "label": "Wakil ketua",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "sekretaris",
+    "label": "Sekretaris",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_sekretaris",
+    "label": "Wakil sekretaris",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bendahara",
+    "label": "Bendahara",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "wkl_bendahara",
+    "label": "Wakil bendahara",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_organisasi",
+    "label": "Bidang organisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_organisasi",
+    "label": "Wakil bidang organisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_kaderisasi",
+    "label": "Bidang kaderisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_kaderisasi",
+    "label": "Wakil bidang kaderisasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_advokasi",
+    "label": "Bidang advokasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_advokasi",
+    "label": "Wakil bidang advokasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_pendidikan",
+    "label": "Bidang pendidikan",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_pendidikan",
+    "label": "Wakil bidang pendidikan",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_dakwah",
+    "label": "Bidang da'wah",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_dakwah",
+    "label": "Wakil bidang da'wah",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_komunikasi_media",
+    "label": "Bidang komunikasi & media informasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_komunikasi_media",
+    "label": "Wakil bidang komunikasi & media informasi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_hal",
+    "label": "Bidang hubungan antar lembaga (HAL)",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_hal",
+    "label": "Wakil bidang hubungan antar lembaga (HAL)",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_seni_budaya",
+    "label": "Bidang seni & budaya",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_seni_budaya",
+    "label": "Wakil bidang seni & budaya",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_pengabdian_masyarakat",
+    "label": "Bidang pengabdian pada masyarakat",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_pengabdian_masyarakat",
+    "label": "Wakil bidang pengabdian pada masyarakat",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_ekonomi",
+    "label": "Bidang ekonomi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_ekonomi",
+    "label": "Wakil bidang ekonomi",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "bid_lingkungan",
+    "label": "Bidang lingkungan hidup",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "wkl_bid_lingkungan",
+    "label": "Wakil bidang lingkungan hidup",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat1",
+    "label": "Penasehat 1",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat2",
+    "label": "Penasehat 2",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat3",
+    "label": "Penasehat 3",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "penasehat4",
+    "label": "Penasehat 4",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "pembantu_umum3",
+    "label": "Pembantu umum",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191
+   },
+   {
+    "kolom": "hari",
+    "label": "Hari ngantor",
+    "tipe": "hari",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true,
+    "opsi": [
+     "Ahad",
+     "Senin",
+     "Selasa",
+     "Rabu",
+     "Kamis",
+     "Jum'at",
+     "Sabtu"
+    ]
+   },
+   {
+    "kolom": "pukul",
+    "label": "Pukul",
+    "tipe": "jam",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "musycab_terakhir_m",
+    "label": "Musycab terakhir (Masehi)",
+    "tipe": "tanggal",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "musycab_terakhir_h",
+    "label": "Musycab terakhir (Hijriah)",
+    "tipe": "hijriah",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "anggota_biasa",
+    "label": "Anggota biasa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   },
+   {
+    "kolom": "anggota_tersiar",
+    "label": "Anggota tersiar",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   },
+   {
+    "kolom": "anggota_istimewa",
+    "label": "Anggota istimewa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k"
+   },
+   {
+    "kolom": "tdk_her",
+    "label": "Tidak her-registrasi",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k"
+   },
+   {
+    "kolom": "mutasi_ke_persis",
+    "label": "Mutasi ke Persis",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k"
+   },
+   {
+    "kolom": "mutasi_tempat",
+    "label": "Mutasi tempat",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k"
+   },
+   {
+    "kolom": "mengundurkan_diri",
+    "label": "Mengundurkan diri",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k"
+   },
+   {
+    "kolom": "meninggal_dunia",
+    "label": "Meninggal dunia",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k"
+   },
+   {
+    "kolom": "jumlah_mubalighah",
+    "label": "Jumlah mubalighah",
+    "tipe": "angka",
+    "bagian": "dakwah",
+    "tabel": "k"
+   },
+   {
+    "kolom": "tingkat_pendidikan_mubalighah",
+    "label": "Tingkat pendidikan mubalighah",
+    "tipe": "multi",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "opsi": [
+     "SD",
+     "MI",
+     "SMP",
+     "MTs",
+     "SMA",
+     "SMK",
+     "STM",
+     "MA",
+     "MLN",
+     "D1",
+     "D2",
+     "D3",
+     "D4",
+     "S1",
+     "S2",
+     "S3"
+    ],
+    "sumberOpsi": "pendidikan",
+    "maks": 191
+   },
+   {
+    "kolom": "jenjang_muballigh",
+    "label": "Jenjang mubalighah",
+    "tipe": "multi",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "opsi": [
+     "MARHALAH 1",
+     "MARHALAH 2",
+     "MARHALAH 3"
+    ],
+    "maks": 191
+   },
+   {
+    "kolom": "status_mubalighah",
+    "label": "Status mubalighah",
+    "tipe": "multi",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "opsi": [
+     "ALUMNI",
+     "ANGGOTA"
+    ],
+    "maks": 191
+   },
+   {
+    "kolom": "bahasa_digunakan",
+    "label": "Bahasa yang digunakan",
+    "tipe": "multi",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "opsi": [
+     "Bahasa Sunda",
+     "Bahasa Indonesia",
+     "Arab",
+     "Inggris"
+    ],
+    "maks": 191
+   },
+   {
+    "kolom": "materi_dikuasai",
+    "label": "Materi yang dikuasai mubalighah",
+    "tipe": "teks_panjang",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "maks": 2000
+   },
+   {
+    "kolom": "jumlah_masjid_garapan",
+    "label": "Jumlah masjid garapan",
+    "tipe": "angka",
+    "bagian": "dakwah",
+    "tabel": "k"
+   },
+   {
+    "kolom": "kondisi_geografis",
+    "label": "Kondisi geografis",
+    "tipe": "teks_panjang",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "maks": 2000
+   },
+   {
+    "kolom": "pendidikan_masyarakat",
+    "label": "Pendidikan masyarakat",
+    "tipe": "teks_panjang",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "maks": 2000
+   },
+   {
+    "kolom": "pekerjaan_masyarakat",
+    "label": "Pekerjaan masyarakat",
+    "tipe": "teks_panjang",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "maks": 2000
+   },
+   {
+    "kolom": "kearifan_lokal",
+    "label": "Kearifan lokal",
+    "tipe": "teks_panjang",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "maks": 2000
+   },
+   {
+    "kolom": "kondisi_mustami",
+    "label": "Kondisi mustami",
+    "tipe": "teks_panjang",
+    "bagian": "dakwah",
+    "tabel": "k",
+    "maks": 2000
+   }
+  ],
+  "pj": [
+   {
+    "kolom": "email",
+    "label": "Email",
+    "tipe": "email",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 50
+   },
+   {
+    "kolom": "no_telpon",
+    "label": "Nomor telepon",
+    "tipe": "tel",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 15
+   },
+   {
+    "kolom": "alamat",
+    "label": "Alamat lengkap",
+    "tipe": "teks_panjang",
+    "bagian": "kontak",
+    "tabel": "m",
+    "wajib": true,
+    "maks": 500
+   },
+   {
+    "kolom": "latitude",
+    "label": "Latitude (garis lintang)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "longitude",
+    "label": "Longitude (garis bujur)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "wajib": true
+   },
+   {
+    "kolom": "luas",
+    "label": "Luas wilayah kerja (km²)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "bw_utara",
+    "label": "Batas wilayah utara",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 50,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_selatan",
+    "label": "Batas wilayah selatan",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 50,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_timur",
+    "label": "Batas wilayah timur",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 50,
+    "kosong": ""
+   },
+   {
+    "kolom": "bw_barat",
+    "label": "Batas wilayah barat",
+    "tipe": "teks",
+    "bagian": "geografis",
+    "tabel": "m",
+    "maks": 50,
+    "kosong": ""
+   },
+   {
+    "kolom": "jarak_provinsi",
+    "label": "Jarak ke ibu kota provinsi (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "jarak_kabupaten",
+    "label": "Jarak ke ibu kota kabupaten/kota (km)",
+    "tipe": "desimal",
+    "bagian": "geografis",
+    "tabel": "m",
+    "min": 0
+   },
+   {
+    "kolom": "ketua",
+    "label": "Ketua",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "sekretaris",
+    "label": "Sekretaris",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "bendahara",
+    "label": "Bendahara",
+    "tipe": "teks",
+    "bagian": "pimpinan",
+    "tabel": "k",
+    "maks": 191,
+    "wajib": true
+   },
+   {
+    "kolom": "hari_ngantor",
+    "label": "Hari ngantor",
+    "tipe": "hari",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true,
+    "opsi": [
+     "Ahad",
+     "Senin",
+     "Selasa",
+     "Rabu",
+     "Kamis",
+     "Jumat",
+     "Sabtu"
+    ]
+   },
+   {
+    "kolom": "waktu_ngantor",
+    "label": "Pukul",
+    "tipe": "jam",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "musjam_terakhir_masehi",
+    "label": "Musjam terakhir (Masehi)",
+    "tipe": "tanggal",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "musjam_terakhir_hijriyyah",
+    "label": "Musjam terakhir (Hijriah)",
+    "tipe": "hijriah",
+    "bagian": "ngantor",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "anggota_biasa",
+    "label": "Anggota biasa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k",
+    "wajib": true
+   },
+   {
+    "kolom": "anggota_luar_biasa",
+    "label": "Anggota luar biasa",
+    "tipe": "angka",
+    "bagian": "anggota",
+    "tabel": "k",
+    "kosong": 0
+   },
+   {
+    "kolom": "tidak_herReg",
+    "label": "Tidak her-registrasi",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k",
+    "kosong": 0
+   },
+   {
+    "kolom": "mutasi_persis",
+    "label": "Mutasi ke Persis",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k",
+    "kosong": 0
+   },
+   {
+    "kolom": "mutasi_tempat",
+    "label": "Mutasi tempat",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k",
+    "kosong": 0
+   },
+   {
+    "kolom": "mengundurkan_diri",
+    "label": "Mengundurkan diri",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k",
+    "kosong": 0
+   },
+   {
+    "kolom": "meninggal_dunia",
+    "label": "Meninggal dunia",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k",
+    "kosong": 0
+   },
+   {
+    "kolom": "calon_anggota",
+    "label": "Calon anggota / simpatisan",
+    "tipe": "angka",
+    "bagian": "mantan",
+    "tabel": "k",
+    "kosong": 0
+   }
+  ]
+ }
+}
