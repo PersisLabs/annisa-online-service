@@ -66,6 +66,14 @@ class UserServiceTest {
     }
 
     @Test
+    void roleAssignmentBolehMembacaDaftar() {
+        org.mockito.Mockito.when(cakupanAnggota.dari(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(CakupanWilayah.builder().tingkat("PP").build());
+        assertThatCode(() -> service.daftar(jwt(List.of("admin_pp"), List.of("role.assignment"))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void roleTidakBolehLebihLuasDariPemberi() {
         Jwt adminPc = jwt(List.of("admin_pc"), List.of("users.update"));
         assertThatCode(() -> UserService.wajibBolehMemberi(adminPc, "admin_pc")).doesNotThrowAnyException();

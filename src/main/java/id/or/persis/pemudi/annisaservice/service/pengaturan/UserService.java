@@ -51,13 +51,16 @@ public class UserService {
             + " left join t_pw w on w.kd_pw = d.kd_pw left join t_desa ds on ds.id = a.desa"
             + " where a.deleted_at is null";
 
+    /** Halaman Role Assignment (/role-user) memakai permission ini. */
+    static final String IZIN_ASSIGNMENT = "role.assignment";
+
     private final JdbcTemplate jdbc;
     private final CakupanAnggota cakupanAnggota;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public List<UserDto> daftar(Jwt jwt) {
-        Akses.wajib(jwt, "users.read");
+        wajibSalahSatu(jwt, "users.read", IZIN_ASSIGNMENT);
         List<Object> isi = new ArrayList<>();
         String where = cakupanSql(cakupanAnggota.dari(jwt), jwt.getSubject(), isi);
         return ambil(PILIH + where + " order by a.nama_lengkap", isi.toArray());
@@ -86,7 +89,7 @@ public class UserService {
 
     /** Ganti role (satu role, seperti syncRoles) dan status aktif akun. */
     public UserDto aturAkses(Jwt jwt, String id, AksesRequest req) {
-        Akses.wajib(jwt, "users.update");
+        wajibSalahSatu(jwt, "users.update", IZIN_ASSIGNMENT);
         UserDto u = target(jwt, id);
         if (u.npa().equals(jwt.getSubject())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "AKSES_SENDIRI",
@@ -146,6 +149,12 @@ public class UserService {
         if (CakupanResolver.lebihLuas(CakupanResolver.tingkatRole(namaRole), pemberi)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "FORBIDDEN",
                     "Afwan, role " + namaRole + " lebih tinggi dari tingkat ukhti.");
+        }
+    }
+
+    private static void wajibSalahSatu(Jwt jwt, String a, String b) {
+        if (!Akses.boleh(jwt, b)) {
+            Akses.wajib(jwt, a);
         }
     }
 

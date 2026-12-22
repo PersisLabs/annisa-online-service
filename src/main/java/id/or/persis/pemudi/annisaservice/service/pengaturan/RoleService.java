@@ -49,7 +49,7 @@ public class RoleService {
 
     @Transactional(readOnly = true)
     public List<RoleDto> daftar(Jwt jwt) {
-        if (!Akses.boleh(jwt, "role.read") && !Akses.bolehSalahSatu(jwt, "users.")) {
+        if (!Akses.bolehSalahSatu(jwt, "role.") && !Akses.bolehSalahSatu(jwt, "users.")) {
             Akses.wajib(jwt, "role.read");
         }
         Map<Integer, Set<String>> permissions = new HashMap<>();
