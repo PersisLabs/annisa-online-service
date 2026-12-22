@@ -1,0 +1,1730 @@
+{
+    "kategori": [
+        {
+            "kode": "c1",
+            "nama": "Tasykil"
+        },
+        {
+            "kode": "c2",
+            "nama": "Aktivitas Jam'iyyah & Partisipasi Anggota"
+        },
+        {
+            "kode": "c3",
+            "nama": "Kaderisasi"
+        },
+        {
+            "kode": "c4",
+            "nama": "Administrasi Jam'iyyah"
+        },
+        {
+            "kode": "c5",
+            "nama": "Musyawarah"
+        },
+        {
+            "kode": "c6",
+            "nama": "Keuangan Jam'iyyah"
+        }
+    ],
+    "soal": [
+        {
+            "kode": "q1a",
+            "kategori": "c1",
+            "pilihan": [
+                {
+                    "label": "Utuh sesuai SK",
+                    "poin": 20
+                },
+                {
+                    "label": "70'%' sesuai SK",
+                    "poin": 15
+                },
+                {
+                    "label": "50'%' sesuai SK",
+                    "poin": 10
+                },
+                {
+                    "label": "25'%' sesuai SK",
+                    "poin": 5
+                },
+                {
+                    "label": "Kurang 25% sesuai SK",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah komposisi tasykil utuh sesuai SK pengesahan?",
+                "pw": "Apakah komposisi tasykil utuh sesuai SK pengesahan?",
+                "pd": "Apakah komposisi tasykil utuh sesuai SK pengesahan?",
+                "pc": "Apakah komposisi tasykil utuh sesuai SK pengesahan?"
+            }
+        },
+        {
+            "kode": "q2a",
+            "kategori": "c1",
+            "pilihan": [
+                {
+                    "label": "Semua mempunyai",
+                    "poin": 20
+                },
+                {
+                    "label": "Sebagian besar mempunyai",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar tidak mempunyai",
+                    "poin": 5
+                },
+                {
+                    "label": "Semua tidak mempunyai",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah setiap tasykil mempunyai pedoman jam'iyyah?",
+                "pw": "Apakah setiap tasykil mempunyai pedoman jam'iyyah?",
+                "pd": "Apakah setiap tasykil mempunyai pedoman jam'iyyah?",
+                "pc": "Apakah setiap tasykil mempunyai pedoman jam'iyyah?"
+            }
+        },
+        {
+            "kode": "q3a",
+            "kategori": "c1",
+            "pilihan": [
+                {
+                    "label": "Semua memahami",
+                    "poin": 20
+                },
+                {
+                    "label": "Sebagian besar memahami",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar tidak memahami",
+                    "poin": 5
+                },
+                {
+                    "label": "Semua tidak memahami",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah setiap tasykil memahami tugas pokoknya masing-masing?",
+                "pw": "Apakah setiap tasykil memahami tugas pokoknya masing-masing?",
+                "pd": "Apakah setiap tasykil memahami tugas pokoknya masing-masing?",
+                "pc": "Apakah setiap tasykil memahami tugas pokoknya masing-masing?"
+            }
+        },
+        {
+            "kode": "q4a",
+            "kategori": "c1",
+            "pilihan": [
+                {
+                    "label": "Membuat secara berkala",
+                    "poin": 20
+                },
+                {
+                    "label": "Pernah membuat",
+                    "poin": 5
+                },
+                {
+                    "label": "Tidak pernah",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah setiap tasykil membuat laporan kinerja secara berkala?",
+                "pw": "Apakah setiap tasykil membuat laporan kinerja secara berkala?",
+                "pd": "Apakah setiap tasykil membuat laporan kinerja secara berkala?",
+                "pc": "Apakah setiap tasykil membuat laporan kinerja secara berkala?"
+            }
+        },
+        {
+            "kode": "q5a",
+            "kategori": "c1",
+            "pilihan": [
+                {
+                    "label": "Membuat secara berkala",
+                    "poin": 20
+                },
+                {
+                    "label": "Pernah membuat",
+                    "poin": 5
+                },
+                {
+                    "label": "Tidak pernah",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah Ketua membuat progress report tahunan?",
+                "pw": "Apakah Ketua membuat progress report tahunan?",
+                "pd": "Apakah Ketua membuat progress report tahunan?",
+                "pc": "Apakah Ketua membuat progress report tahunan?"
+            }
+        },
+        {
+            "kode": "q6a",
+            "kategori": "c1",
+            "pilihan": [
+                {
+                    "label": "Berjalan > tiga kali sebulan",
+                    "poin": 20
+                },
+                {
+                    "label": "Berjalan < tiga kali sebulan",
+                    "poin": 5
+                },
+                {
+                    "label": "Tidak berjalan",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Berjalankah jadwal ngantor rutin tasykil (minimal tiga kali sebulan)?",
+                "pw": "Berjalankah jadwal ngantor rutin tasykil (minimal tiga kali sebulan)?",
+                "pd": "Berjalankah jadwal ngantor rutin tasykil (minimal tiga kali sebulan)?",
+                "pc": "Berjalankah jadwal ngantor rutin tasykil (minimal tiga kali sebulan)?"
+            }
+        },
+        {
+            "kode": "q1b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Jumlah anggota > 25 orang",
+                    "poin": 10
+                },
+                {
+                    "label": "Jumlah anggota kurang dari 25 orang",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah jumlah anggota di atas 25 orang?",
+                "pw": "Apakah jumlah anggota di atas 25 orang?",
+                "pd": "Apakah jumlah anggota di atas 25 orang?",
+                "pc": "Apakah jumlah anggota di atas 25 orang?"
+            }
+        },
+        {
+            "kode": "q2b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Sering dengan seluruh anggota",
+                    "poin": 10
+                },
+                {
+                    "label": "Sering dengan sebagian besar anggota",
+                    "poin": 8
+                },
+                {
+                    "label": "Sering dengan sebagian kecil anggota",
+                    "poin": 6
+                },
+                {
+                    "label": "Jarang",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak pernah",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Bagaimana frekuensi pertemuan tasykil dengan anggota?",
+                "pw": "Bagaimana frekuensi pertemuan tasykil dengan anggota?",
+                "pd": "Bagaimana frekuensi pertemuan tasykil dengan anggota?",
+                "pc": "Bagaimana frekuensi pertemuan tasykil dengan anggota?"
+            }
+        },
+        {
+            "kode": "q3b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Berjalan > tiga kali sebulan",
+                    "poin": 10
+                },
+                {
+                    "label": "Berjalan < tiga kali sebulan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak berjalan",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ memiliki kegiatan rutin (minimal tiga kali sebulan)?",
+                "pw": "Apakah PW memiliki kegiatan rutin (minimal tiga kali sebulan)?",
+                "pd": "Apakah PD memiliki kegiatan rutin (minimal tiga kali sebulan)?",
+                "pc": "Apakah PC memiliki kegiatan rutin (minimal tiga kali sebulan)?"
+            }
+        },
+        {
+            "kode": "q4b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Kegiatan rutin > tiga kali sebulan",
+                    "poin": 10
+                },
+                {
+                    "label": "Kegiatan rutin jamaah kurang dari tiga kali sebulan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah kegiatan rutin itu berjalan dengan lancar?",
+                "pw": "Apakah kegiatan rutin itu berjalan dengan lancar?",
+                "pd": "Apakah kegiatan rutin itu berjalan dengan lancar?",
+                "pc": "Apakah kegiatan rutin itu berjalan dengan lancar?"
+            }
+        },
+        {
+            "kode": "q5b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "100% anggota hadir",
+                    "poin": 10
+                },
+                {
+                    "label": "75% anggota hadir",
+                    "poin": 6
+                },
+                {
+                    "label": "50% anggota hadir",
+                    "poin": 4
+                },
+                {
+                    "label": "Kurang dari 50% anggota hadir",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Bagaimana rata-rata kehadiran anggota dalam kegiatan rutin PJ? (sertakan bukti fisik)",
+                "pw": "Bagaimana rata-rata kehadiran anggota dalam kegiatan rutin PW? (sertakan bukti fisik)",
+                "pd": "Bagaimana rata-rata kehadiran anggota dalam kegiatan rutin PD? (sertakan bukti fisik)",
+                "pc": "Bagaimana rata-rata kehadiran anggota dalam kegiatan rutin PC? (sertakan bukti fisik)"
+            }
+        },
+        {
+            "kode": "q6b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Ada",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah ada kegiatan insidental di PJ?",
+                "pw": "Apakah ada kegiatan insidental di PW?",
+                "pd": "Apakah ada kegiatan insidental di PD?",
+                "pc": "Apakah ada kegiatan insidental di PC?"
+            }
+        },
+        {
+            "kode": "q7b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "100% anggota hadir",
+                    "poin": 10
+                },
+                {
+                    "label": "75% anggota hadir",
+                    "poin": 6
+                },
+                {
+                    "label": "50% anggota hadir",
+                    "poin": 4
+                },
+                {
+                    "label": "Kurang dari 50% anggota hadir",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Bagaimana rata-rata kehadiran anggota dalam kegiatan insidental PJ? (sertakan bukti fisik)",
+                "pw": "Bagaimana rata-rata kehadiran anggota dalam kegiatan insidental PW? (sertakan bukti fisik)",
+                "pd": "Bagaimana rata-rata kehadiran anggota dalam kegiatan insidental PD? (sertakan bukti fisik)",
+                "pc": "Bagaimana rata-rata kehadiran anggota dalam kegiatan insidental PC? (sertakan bukti fisik)"
+            }
+        },
+        {
+            "kode": "q8b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Ada dan selalu mengikuti",
+                    "poin": 10
+                },
+                {
+                    "label": "Ada dan sering mengikuti",
+                    "poin": 6
+                },
+                {
+                    "label": "Ada dan jarang mengikuti",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah ada kegiatan jamiyyah bersama Persis dan otonom lainnya?",
+                "pw": "Apakah ada kegiatan jamiyyah bersama Persis dan otonom lainnya?",
+                "pd": "Apakah ada kegiatan jamiyyah bersama Persis dan otonom lainnya?",
+                "pc": "Apakah ada kegiatan jamiyyah bersama Persis dan otonom lainnya?"
+            }
+        },
+        {
+            "kode": "q9b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Ada dan selalu mengikuti",
+                    "poin": 10
+                },
+                {
+                    "label": "Ada dan sering mengikuti",
+                    "poin": 6
+                },
+                {
+                    "label": "Ada dan jarang mengikuti",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah ada kegiatan yang melibatkan organisasi lain?",
+                "pw": "Apakah ada kegiatan yang melibatkan organisasi lain?",
+                "pd": "Apakah ada kegiatan yang melibatkan organisasi lain?",
+                "pc": "Apakah ada kegiatan yang melibatkan organisasi lain?"
+            }
+        },
+        {
+            "kode": "q10b",
+            "kategori": "c2",
+            "pilihan": [
+                {
+                    "label": "Setiap kegiatan ada publikasi/undangan tertulis",
+                    "poin": 10
+                },
+                {
+                    "label": "Setiap kegiatan ada publikasi/undangan lisan",
+                    "poin": 8
+                },
+                {
+                    "label": "Sebagian besar kegiatan ada publikasi/undangan tertulis",
+                    "poin": 6
+                },
+                {
+                    "label": "Sebagian besar kegiatan ada publikasi/undangan lisan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada",
+                    "poin": 2
+                }
+            ],
+            "lama": [
+                {
+                    "label": "Setiap kegiatan ada publikasi",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar kegiatan ada publikasi",
+                    "poin": 6
+                }
+            ],
+            "teks": {
+                "pj": "Bagaimana publikasi/undangan pada setiap kegiatan PJ?",
+                "pw": "Bagaimana publikasi/undangan pada setiap kegiatan PW?",
+                "pd": "Bagaimana publikasi/undangan pada setiap kegiatan PD?",
+                "pc": "Bagaimana publikasi/undangan pada setiap kegiatan PC?"
+            }
+        },
+        {
+            "kode": "q1c",
+            "kategori": "c3",
+            "pilihan": [
+                {
+                    "label": "Lebih dari 10 orang",
+                    "poin": 40
+                },
+                {
+                    "label": "Kurang dari 10 orang",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak ada",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Jumlah calon anggota yang tercatat ?",
+                "pw": "Jumlah calon anggota yang tercatat ?",
+                "pd": "Jumlah calon anggota yang tercatat ?",
+                "pc": "Jumlah calon anggota yang tercatat ?"
+            }
+        },
+        {
+            "kode": "q2c",
+            "kategori": "c3",
+            "pilihan": [
+                {
+                    "label": "Ada",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak ada",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Adakah program pembinaan bagi para calon anggota?",
+                "pw": "Adakah program pembinaan bagi para calon anggota?",
+                "pd": "Adakah program pembinaan bagi para calon anggota?",
+                "pc": "Adakah program pembinaan bagi para calon anggota?"
+            }
+        },
+        {
+            "kode": "q3c",
+            "kategori": "c3",
+            "pilihan": [
+                {
+                    "label": "Semua calon anggota yang tercatat mengikuti program pembinaan",
+                    "poin": 40
+                },
+                {
+                    "label": "Sebagian besar calon  anggota yang tercatat mengikuti program pembinaan",
+                    "poin": 20
+                },
+                {
+                    "label": "Sebagian kecil calon anggota yang tercatat mengikuti program pembinaan",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak ada calon anggota yang mengikuti program pembinaan",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Jumlah calon anggota yang mengikuti program pembinaan?",
+                "pw": "Jumlah calon anggota yang mengikuti program pembinaan?",
+                "pd": "Jumlah calon anggota yang mengikuti program pembinaan?",
+                "pc": "Jumlah calon anggota yang mengikuti program pembinaan?"
+            }
+        },
+        {
+            "kode": "q4c",
+            "kategori": "c3",
+            "pilihan": [
+                {
+                    "label": "Ada",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak Ada",
+                    "poin": 20
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Adakah perpustakaan di PJ?",
+                "pw": "Adakah perpustakaan di PW?",
+                "pd": "Adakah perpustakaan di PD?",
+                "pc": "Adakah perpustakaan di PC?"
+            }
+        },
+        {
+            "kode": "q7c",
+            "kategori": "c3",
+            "pilihan": [
+                {
+                    "label": "Ada",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak Ada",
+                    "poin": 20
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ mengadakan kegiatan Shurulkhan?",
+                "pw": "Apakah PW mengadakan kegiatan Shurulkhan?",
+                "pd": "Apakah PD mengadakan kegiatan Shurulkhan?",
+                "pc": "Apakah PC mengadakan kegiatan Shurulkhan?"
+            }
+        },
+        {
+            "kode": "q9c",
+            "kategori": "c3",
+            "pilihan": [
+                {
+                    "label": "Ada",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak Ada",
+                    "poin": 20
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Adakah pesantren terdekat yang mengadakan kegiatan Shurulkhan?",
+                "pw": "Adakah pesantren terdekat yang mengadakan kegiatan Shurulkhan?",
+                "pd": "Adakah pesantren terdekat yang mengadakan kegiatan Shurulkhan?",
+                "pc": "Adakah pesantren terdekat yang mengadakan kegiatan Shurulkhan?"
+            }
+        },
+        {
+            "kode": "q1d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sudah",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki sekretariat yang definitif?",
+                "pw": "Apakah PW sudah memiliki sekretariat yang definitif?",
+                "pd": "Apakah PD sudah memiliki sekretariat yang definitif?",
+                "pc": "Apakah PC sudah memiliki sekretariat yang definitif?"
+            }
+        },
+        {
+            "kode": "q2d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sudah",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar sudah",
+                    "poin": 6
+                },
+                {
+                    "label": "Sebagian besar belum",
+                    "poin": 4
+                },
+                {
+                    "label": "Belum",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah sekretariat sudah berfungsi sebagai sentra kegiatan jam'iyyah (rapat, ngantor,dll)?",
+                "pw": "Apakah sekretariat sudah berfungsi sebagai sentra kegiatan jam'iyyah (rapat, ngantor,dll)?",
+                "pd": "Apakah sekretariat sudah berfungsi sebagai sentra kegiatan jam'iyyah (rapat, ngantor,dll)?",
+                "pc": "Apakah sekretariat sudah berfungsi sebagai sentra kegiatan jam'iyyah (rapat, ngantor,dll)?"
+            }
+        },
+        {
+            "kode": "q3d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sudah",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ memiliki perangkat kesekretariatan (komputer/mesin tik)?",
+                "pw": "Apakah PW memiliki perangkat kesekretariatan (komputer/mesin tik)?",
+                "pd": "Apakah PD memiliki perangkat kesekretariatan (komputer/mesin tik)?",
+                "pc": "Apakah PC memiliki perangkat kesekretariatan (komputer/mesin tik)?"
+            }
+        },
+        {
+            "kode": "q4d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki Buku Agenda Surat Masuk?",
+                "pw": "Apakah PW sudah memiliki Buku Agenda Surat Masuk?",
+                "pd": "Apakah PD sudah memiliki Buku Agenda Surat Masuk?",
+                "pc": "Apakah PC sudah memiliki Buku Agenda Surat Masuk?"
+            }
+        },
+        {
+            "kode": "q5d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Selalu digunakan",
+                    "poin": 10
+                },
+                {
+                    "label": "Sering digunakan",
+                    "poin": 8
+                },
+                {
+                    "label": "Jarang digunakan",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum digunakan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Agenda Surat Masuk",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah Buku Agenda Surat Masuk tersebut sudah digunakan?",
+                "pw": "Apakah Buku Agenda Surat Masuk tersebut sudah digunakan?",
+                "pd": "Apakah Buku Agenda Surat Masuk tersebut sudah digunakan?",
+                "pc": "Apakah Buku Agenda Surat Masuk tersebut sudah digunakan?"
+            }
+        },
+        {
+            "kode": "q6d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Seluruh surat masuk diarsipkan",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar surat masuk diarsipkan",
+                    "poin": 6
+                },
+                {
+                    "label": "Sebagian besar surat masuk tidak diarsipkan",
+                    "poin": 4
+                },
+                {
+                    "label": "Surat-surat masuk tidak diarsipkan",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah surat-surat masuk minimal satu tahun terakhir sudah diarsipkan?",
+                "pw": "Apakah surat-surat masuk minimal satu tahun terakhir sudah diarsipkan?",
+                "pd": "Apakah surat-surat masuk minimal satu tahun terakhir sudah diarsipkan?",
+                "pc": "Apakah surat-surat masuk minimal satu tahun terakhir sudah diarsipkan?"
+            }
+        },
+        {
+            "kode": "q7d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki Buku Agenda Surat Keluar?",
+                "pw": "Apakah PW sudah memiliki Buku Agenda Surat Keluar?",
+                "pd": "Apakah PD sudah memiliki Buku Agenda Surat Keluar?",
+                "pc": "Apakah PC sudah memiliki Buku Agenda Surat Keluar?"
+            }
+        },
+        {
+            "kode": "q8d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Selalu digunakan",
+                    "poin": 10
+                },
+                {
+                    "label": "Sering digunakan",
+                    "poin": 8
+                },
+                {
+                    "label": "Jarang digunakan",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum digunakan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Agenda Surat Keluar",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah Buku Agenda Surat Keluar tersebut sudah digunakan?",
+                "pw": "Apakah Buku Agenda Surat Keluar tersebut sudah digunakan?",
+                "pd": "Apakah Buku Agenda Surat Keluar tersebut sudah digunakan?",
+                "pc": "Apakah Buku Agenda Surat Keluar tersebut sudah digunakan?"
+            }
+        },
+        {
+            "kode": "q9d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Seluruh surat keluar diarsipkan",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar surat keluar diarsipkan",
+                    "poin": 6
+                },
+                {
+                    "label": "Sebagian besar surat keluar tidak diarsipkan",
+                    "poin": 4
+                },
+                {
+                    "label": "Surat-surat keluar tidak diarsipkan",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah surat-surat keluar minimal satu tahun terakhir sudah diarsipkan?",
+                "pw": "Apakah surat-surat keluar minimal satu tahun terakhir sudah diarsipkan?",
+                "pd": "Apakah surat-surat keluar minimal satu tahun terakhir sudah diarsipkan?",
+                "pc": "Apakah surat-surat keluar minimal satu tahun terakhir sudah diarsipkan?"
+            }
+        },
+        {
+            "kode": "q10d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki Buku Induk Anggota?",
+                "pw": "Apakah PW sudah memiliki Buku Induk Anggota?",
+                "pd": "Apakah PD sudah memiliki Buku Induk Anggota?",
+                "pc": "Apakah PC sudah memiliki Buku Induk Anggota?"
+            }
+        },
+        {
+            "kode": "q11d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sudah digunakan",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum digunakan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Induk Anggota",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah Buku Induk Anggota sudah digunakan?",
+                "pw": "Apakah Buku Induk Anggota sudah digunakan?",
+                "pd": "Apakah Buku Induk Anggota sudah digunakan?",
+                "pc": "Apakah Buku Induk Anggota sudah digunakan?"
+            }
+        },
+        {
+            "kode": "q12d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sudah terisi",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar data sudah diisi",
+                    "poin": 8
+                },
+                {
+                    "label": "Sebagian besar data belum diisi",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum terisi",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Induk Anggota",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah semua data dalam Buku Induk Anggota sudah terisi?",
+                "pw": "Apakah semua data dalam Buku Induk Anggota sudah terisi?",
+                "pd": "Apakah semua data dalam Buku Induk Anggota sudah terisi?",
+                "pc": "Apakah semua data dalam Buku Induk Anggota sudah terisi?"
+            }
+        },
+        {
+            "kode": "q13d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sesuai",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar sesuai",
+                    "poin": 8
+                },
+                {
+                    "label": "Sebagian besar tidak sesuai",
+                    "poin": 6
+                },
+                {
+                    "label": "Tidak sesuai",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Induk Anggota",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah data yang terdapat dalam Buku Induk Anggota sesuai dengan keadaan sesungguhnya?",
+                "pw": "Apakah data yang terdapat dalam Buku Induk Anggota sesuai dengan keadaan sesungguhnya?",
+                "pd": "Apakah data yang terdapat dalam Buku Induk Anggota sesuai dengan keadaan sesungguhnya?",
+                "pc": "Apakah data yang terdapat dalam Buku Induk Anggota sesuai dengan keadaan sesungguhnya?"
+            }
+        },
+        {
+            "kode": "q14d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki kop surat?",
+                "pw": "Apakah PW sudah memiliki kop surat?",
+                "pd": "Apakah PD sudah memiliki kop surat?",
+                "pc": "Apakah PC sudah memiliki kop surat?"
+            }
+        },
+        {
+            "kode": "q15d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sesuai",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak sesuai",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah kop surat tersebut sudah sesuai dengan Pedoman Administrasi Jam’iyyah?",
+                "pw": "Apakah kop surat tersebut sudah sesuai dengan Pedoman Administrasi Jam’iyyah?",
+                "pd": "Apakah kop surat tersebut sudah sesuai dengan Pedoman Administrasi Jam’iyyah?",
+                "pc": "Apakah kop surat tersebut sudah sesuai dengan Pedoman Administrasi Jam’iyyah?"
+            }
+        },
+        {
+            "kode": "q16d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki stempel?",
+                "pw": "Apakah PW sudah memiliki stempel?",
+                "pd": "Apakah PD sudah memiliki stempel?",
+                "pc": "Apakah PC sudah memiliki stempel?"
+            }
+        },
+        {
+            "kode": "q17d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sesuai",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak sesuai",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah stempel tersebut sesuai dengan Pedoman Administrasi Jam’iyyah?",
+                "pw": "Apakah stempel tersebut sesuai dengan Pedoman Administrasi Jam’iyyah?",
+                "pd": "Apakah stempel tersebut sesuai dengan Pedoman Administrasi Jam’iyyah?",
+                "pc": "Apakah stempel tersebut sesuai dengan Pedoman Administrasi Jam’iyyah?"
+            }
+        },
+        {
+            "kode": "q18d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sesuai",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak sesuai",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah surat resmi PJ sudah sesuai dengan Pedoman Administrasi (bentuk, format, penomoran, dll)?",
+                "pw": "Apakah surat resmi PW sudah sesuai dengan Pedoman Administrasi (bentuk, format, penomoran, dll)?",
+                "pd": "Apakah surat resmi PD sudah sesuai dengan Pedoman Administrasi (bentuk, format, penomoran, dll)?",
+                "pc": "Apakah surat resmi PC sudah sesuai dengan Pedoman Administrasi (bentuk, format, penomoran, dll)?"
+            }
+        },
+        {
+            "kode": "q19d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki Buku Agenda Kegiatan?",
+                "pw": "Apakah PW sudah memiliki Buku Agenda Kegiatan?",
+                "pd": "Apakah PD sudah memiliki Buku Agenda Kegiatan?",
+                "pc": "Apakah PC sudah memiliki Buku Agenda Kegiatan?"
+            }
+        },
+        {
+            "kode": "q20d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Selalu digunakan",
+                    "poin": 10
+                },
+                {
+                    "label": "Sering digunakan",
+                    "poin": 8
+                },
+                {
+                    "label": "Jarang digunakan",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum digunakan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Agenda Kegiatan",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah Buku Agenda Kegiatan sudah digunakan sebagaimana mestinya?",
+                "pw": "Apakah Buku Agenda Kegiatan sudah digunakan sebagaimana mestinya?",
+                "pd": "Apakah Buku Agenda Kegiatan sudah digunakan sebagaimana mestinya?",
+                "pc": "Apakah Buku Agenda Kegiatan sudah digunakan sebagaimana mestinya?"
+            }
+        },
+        {
+            "kode": "q21d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah jamaah sudah memiliki Buku Daftar Hadir Kegiatan?",
+                "pw": "Apakah jamaah sudah memiliki Buku Daftar Hadir Kegiatan?",
+                "pd": "Apakah jamaah sudah memiliki Buku Daftar Hadir Kegiatan?",
+                "pc": "Apakah jamaah sudah memiliki Buku Daftar Hadir Kegiatan?"
+            }
+        },
+        {
+            "kode": "q22d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Selalu digunakan",
+                    "poin": 10
+                },
+                {
+                    "label": "Sering digunakan",
+                    "poin": 8
+                },
+                {
+                    "label": "Jarang digunakan",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum digunakan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Daftar Hadir Kegiatan",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah Buku Daftar Hadir Kegiatan dipakai dalam setiap kegiatan?",
+                "pw": "Apakah Buku Daftar Hadir Kegiatan dipakai dalam setiap kegiatan?",
+                "pd": "Apakah Buku Daftar Hadir Kegiatan dipakai dalam setiap kegiatan?",
+                "pc": "Apakah Buku Daftar Hadir Kegiatan dipakai dalam setiap kegiatan?"
+            }
+        },
+        {
+            "kode": "q23d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki Buku Notulen Rapat/Musyawarah?",
+                "pw": "Apakah PW sudah memiliki Buku Notulen Rapat/Musyawarah?",
+                "pd": "Apakah PD sudah memiliki Buku Notulen Rapat/Musyawarah?",
+                "pc": "Apakah PC sudah memiliki Buku Notulen Rapat/Musyawarah?"
+            }
+        },
+        {
+            "kode": "q24d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Selalu digunakan",
+                    "poin": 10
+                },
+                {
+                    "label": "Sering digunakan",
+                    "poin": 8
+                },
+                {
+                    "label": "Jarang digunakan",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum digunakan",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Notulen",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah Buku Notulen tersebut dipakai dalam setiap rapat/musyawarah?",
+                "pw": "Apakah Buku Notulen tersebut dipakai dalam setiap rapat/musyawarah?",
+                "pd": "Apakah Buku Notulen tersebut dipakai dalam setiap rapat/musyawarah?",
+                "pc": "Apakah Buku Notulen tersebut dipakai dalam setiap rapat/musyawarah?"
+            }
+        },
+        {
+            "kode": "q25d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ sudah memiliki Buku Daftar Tamu?",
+                "pw": "Apakah PW sudah memiliki Buku Daftar Tamu?",
+                "pd": "Apakah PD sudah memiliki Buku Daftar Tamu?",
+                "pc": "Apakah PC sudah memiliki Buku Daftar Tamu?"
+            }
+        },
+        {
+            "kode": "q26d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Memiliki",
+                    "poin": 10
+                },
+                {
+                    "label": "Belum memiliki",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah jamaah sudah memiliki Buku Inventaris?",
+                "pw": "Apakah jamaah sudah memiliki Buku Inventaris?",
+                "pd": "Apakah jamaah sudah memiliki Buku Inventaris?",
+                "pc": "Apakah jamaah sudah memiliki Buku Inventaris?"
+            }
+        },
+        {
+            "kode": "q27d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sudah",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar data sudah lengkap diisi",
+                    "poin": 8
+                },
+                {
+                    "label": "Sebagian besar data belum lengkap diisi",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Inventaris",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah semua data dalam buku inventaris tersebut lengkap?",
+                "pw": "Apakah semua data dalam buku inventaris tersebut lengkap?",
+                "pd": "Apakah semua data dalam buku inventaris tersebut lengkap?",
+                "pc": "Apakah semua data dalam buku inventaris tersebut lengkap?"
+            }
+        },
+        {
+            "kode": "q28d",
+            "kategori": "c4",
+            "pilihan": [
+                {
+                    "label": "Sudah",
+                    "poin": 10
+                },
+                {
+                    "label": "Sebagian besar data sudah sesuai",
+                    "poin": 8
+                },
+                {
+                    "label": "Sebagian besar data belum sesuai",
+                    "poin": 6
+                },
+                {
+                    "label": "Belum",
+                    "poin": 4
+                },
+                {
+                    "label": "Tidak ada Buku Inventaris",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah data dalam buku inventaris sudah sesuai dengan kenyataannya?",
+                "pw": "Apakah data dalam buku inventaris sudah sesuai dengan kenyataannya?",
+                "pd": "Apakah data dalam buku inventaris sudah sesuai dengan kenyataannya?",
+                "pc": "Apakah data dalam buku inventaris sudah sesuai dengan kenyataannya?"
+            }
+        },
+        {
+            "kode": "q1e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Sesuai",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak sesuai",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah masa jihad PJ sesuai masa jihad yang tertuang dalam SK pengesahan?",
+                "pw": "Apakah masa jihad PW sesuai masa jihad yang tertuang dalam SK pengesahan?",
+                "pd": "Apakah masa jihad PD sesuai masa jihad yang tertuang dalam SK pengesahan?",
+                "pc": "Apakah masa jihad PC sesuai masa jihad yang tertuang dalam SK pengesahan?"
+            }
+        },
+        {
+            "kode": "q2e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Ada",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak ada",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah SK pengesahan PJ/tasykil masih ada?",
+                "pw": "Apakah SK pengesahan PW/tasykil masih ada?",
+                "pd": "Apakah SK pengesahan PD/tasykil masih ada?",
+                "pc": "Apakah SK pengesahan PC/tasykil masih ada?"
+            }
+        },
+        {
+            "kode": "q3e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Satu tahun satu kali",
+                    "poin": 10
+                },
+                {
+                    "label": "Satu kali",
+                    "poin": 4
+                },
+                {
+                    "label": "Belum pernah",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Berapa kali PJ melakukan musyawarah kerja selama masa jihad?",
+                "pw": "Berapa kali PW melakukan musyawarah kerja selama masa jihad?",
+                "pd": "Berapa kali PD melakukan musyawarah kerja selama masa jihad?",
+                "pc": "Berapa kali PC melakukan musyawarah kerja selama masa jihad?"
+            }
+        },
+        {
+            "kode": "q4e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PJ dan anggota?",
+                "pw": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PD-PD?",
+                "pd": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PC-PC?",
+                "pc": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PJ-PJ?"
+            }
+        },
+        {
+            "kode": "q5e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PC Pemudi?",
+                "pw": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PP Pemudi?",
+                "pd": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PW Pemudi?",
+                "pc": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PD Pemudi?"
+            }
+        },
+        {
+            "kode": "q6e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PJ Persis?",
+                "pw": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PW Persis?",
+                "pd": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PD Persis?",
+                "pc": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PC Persis?"
+            }
+        },
+        {
+            "kode": "q7e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PJ Persistri?",
+                "pw": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PW Persistri?",
+                "pd": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PD Persistri?",
+                "pc": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PC Persistri?"
+            }
+        },
+        {
+            "kode": "q8e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 10
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PJ Pemudi?",
+                "pw": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PW Pemudi?",
+                "pd": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PD Pemudi?",
+                "pc": "Apakah hasil musyawarah kerja tersebut disosialisasikan kepada PC Pemudi?"
+            }
+        },
+        {
+            "kode": "q9e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "> 6 kali setahun",
+                    "poin": 10
+                },
+                {
+                    "label": "Antara 3 – 5 kali setahun",
+                    "poin": 6
+                },
+                {
+                    "label": "Kurang dari 3 kali setahun",
+                    "poin": 4
+                },
+                {
+                    "label": "Belum pernah",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Berapa kali PJ melakukan rapat koordinasi dengan PJ dalam satu tahun?",
+                "pw": "Berapa kali PW melakukan rapat koordinasi dengan PD dalam satu tahun?",
+                "pd": "Berapa kali PD melakukan rapat koordinasi dengan PC dalam satu tahun?",
+                "pc": "Berapa kali PC melakukan rapat koordinasi dengan PJ dalam satu tahun?"
+            }
+        },
+        {
+            "kode": "q10e",
+            "kategori": "c5",
+            "pilihan": [
+                {
+                    "label": "Semua PJ hadir",
+                    "poin": 10
+                },
+                {
+                    "label": "75% PJ hadir",
+                    "poin": 6
+                },
+                {
+                    "label": "50% PJ hadir",
+                    "poin": 4
+                },
+                {
+                    "label": "Kurang dari 50% PJ hadir",
+                    "poin": 2
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Bagaimana rata-rata kehadiran PJ dalam rapat koordinasi tersebut?",
+                "pw": "Bagaimana rata-rata kehadiran PD dalam rapat koordinasi tersebut?",
+                "pd": "Bagaimana rata-rata kehadiran PC dalam rapat koordinasi tersebut?",
+                "pc": "Bagaimana rata-rata kehadiran PJ dalam rapat koordinasi tersebut?"
+            }
+        },
+        {
+            "kode": "q1f",
+            "kategori": "c6",
+            "pilihan": [
+                {
+                    "label": "100% anggota memenuhi",
+                    "poin": 40
+                },
+                {
+                    "label": "75% anggota memenuhi",
+                    "poin": 20
+                },
+                {
+                    "label": "50% anggota memenuhi",
+                    "poin": 10
+                },
+                {
+                    "label": "Kurang dari 50% anggota memenuhi",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Bagaimana partisipasi anggota dalam iuran wajib?",
+                "pw": "Bagaimana partisipasi anggota dalam iuran wajib?",
+                "pd": "Bagaimana partisipasi anggota dalam iuran wajib?",
+                "pc": "Bagaimana partisipasi anggota dalam iuran wajib?"
+            }
+        },
+        {
+            "kode": "q2f",
+            "kategori": "c6",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ rutin setiap bulan menjemput iuran anggota?",
+                "pw": "Apakah PW rutin setiap bulan menjemput iuran anggota?",
+                "pd": "Apakah PD rutin setiap bulan menjemput iuran anggota?",
+                "pc": "Apakah PC rutin setiap bulan menjemput iuran anggota?"
+            }
+        },
+        {
+            "kode": "q3f",
+            "kategori": "c6",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ memiliki catatan lengkap tentang tagihan iuran anggota?",
+                "pw": "Apakah PW memiliki catatan lengkap tentang tagihan iuran anggota?",
+                "pd": "Apakah PD memiliki catatan lengkap tentang tagihan iuran anggota?",
+                "pc": "Apakah PC memiliki catatan lengkap tentang tagihan iuran anggota?"
+            }
+        },
+        {
+            "kode": "q4f",
+            "kategori": "c6",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ mengusahakan sumber-sumber pemasukan keuangan lain selain iuran anggota?",
+                "pw": "Apakah PW mengusahakan sumber-sumber pemasukan keuangan lain selain iuran anggota?",
+                "pd": "Apakah PD mengusahakan sumber-sumber pemasukan keuangan lain selain iuran anggota?",
+                "pc": "Apakah PC mengusahakan sumber-sumber pemasukan keuangan lain selain iuran anggota?"
+            }
+        },
+        {
+            "kode": "q5f",
+            "kategori": "c6",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah PJ memiliki pembukuan keuangan?",
+                "pw": "Apakah PW memiliki pembukuan keuangan?",
+                "pd": "Apakah PD memiliki pembukuan keuangan?",
+                "pc": "Apakah PC memiliki pembukuan keuangan?"
+            }
+        },
+        {
+            "kode": "q6f",
+            "kategori": "c6",
+            "pilihan": [
+                {
+                    "label": "Ya",
+                    "poin": 40
+                },
+                {
+                    "label": "Tidak",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Apakah sistem pembukuan keuangan jam'iyyah sudah sesuai dengan Pedoman Pembukuan Keuangan Jam'iyyah?",
+                "pw": "Apakah sistem pembukuan keuangan jam'iyyah sudah sesuai dengan Pedoman Pembukuan Keuangan Jam'iyyah?",
+                "pd": "Apakah sistem pembukuan keuangan jam'iyyah sudah sesuai dengan Pedoman Pembukuan Keuangan Jam'iyyah?",
+                "pc": "Apakah sistem pembukuan keuangan jam'iyyah sudah sesuai dengan Pedoman Pembukuan Keuangan Jam'iyyah?"
+            }
+        },
+        {
+            "kode": "q7f",
+            "kategori": "c6",
+            "pilihan": [
+                {
+                    "label": "Saldo",
+                    "poin": 40
+                },
+                {
+                    "label": "Nol",
+                    "poin": 10
+                },
+                {
+                    "label": "Defisit",
+                    "poin": 5
+                }
+            ],
+            "lama": [],
+            "teks": {
+                "pj": "Bagaimana kondisi neraca/saldo tahunan PJ?",
+                "pw": "Bagaimana kondisi neraca/saldo tahunan PW?",
+                "pd": "Bagaimana kondisi neraca/saldo tahunan PD?",
+                "pc": "Bagaimana kondisi neraca/saldo tahunan PC?"
+            }
+        }
+    ]
+}
