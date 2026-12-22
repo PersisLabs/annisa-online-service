@@ -7,8 +7,10 @@ import id.or.persis.pemudi.annisaservice.dto.caang.CaangRequest;
 import id.or.persis.pemudi.annisaservice.dto.caang.KelulusanHasilDto;
 import id.or.persis.pemudi.annisaservice.dto.caang.KelulusanRequest;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
+import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.exception.ResponseBuilder;
 import id.or.persis.pemudi.annisaservice.service.caang.CaangService;
+import id.or.persis.pemudi.annisaservice.service.caang.JenisCalon;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,59 +41,65 @@ import java.util.List;
  * Time: 05.00
  */
 @RestController
-@RequestMapping("/api/v1/caang")
+@RequestMapping("/api/v1/{jenis:caang|muhadloroh}")
 @RequiredArgsConstructor
 @SecurityRequirement(name = "Bearer Authentication")
-@Tag(name = "Calon Anggota", description = "Data calon anggota: persetujuan berjenjang & kelulusan")
+@Tag(name = "Calon Anggota & Pra Ma'ruf", description = "Data caang & muhadloroh: persetujuan berjenjang; kelulusan khusus caang")
 public class CaangController {
 
     private final CaangService service;
 
+    static JenisCalon jenis(String s) {
+        return "muhadloroh".equals(s) ? JenisCalon.MUHADLOROH : JenisCalon.CAANG;
+    }
+
     @GetMapping
     @Operation(summary = "Daftar calon anggota dalam cakupan wilayah")
-    public ResponseEntity<BaseResponse<List<CaangDto>>> list(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<BaseResponse<List<CaangDto>>> list(@PathVariable String jenis, @AuthenticationPrincipal Jwt jwt) {
         long start = System.nanoTime();
-        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.daftar(jwt)));
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.daftar(jwt, jenis(jenis))));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Detail calon anggota beserta riwayat keluarga, pendidikan, organisasi")
-    public ResponseEntity<BaseResponse<CaangDto>> get(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<BaseResponse<CaangDto>> get(@PathVariable String jenis, @PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         long start = System.nanoTime();
-        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.detail(jwt, id)));
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.detail(jwt, jenis(jenis), id)));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Ubah data calon anggota")
-    public ResponseEntity<BaseResponse<CaangDto>> update(@PathVariable long id, @AuthenticationPrincipal Jwt jwt,
-                                                         @RequestBody CaangRequest req) {
+    public ResponseEntity<BaseResponse<CaangDto>> update(@PathVariable String jenis, @PathVariable long id,
+                                                         @AuthenticationPrincipal Jwt jwt, @RequestBody CaangRequest req) {
         long start = System.nanoTime();
-        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Data calon anggota diperbarui.", service.ubah(jwt, id, req)));
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Data diperbarui.", service.ubah(jwt, jenis(jenis), id, req)));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Hapus calon anggota (soft delete)")
-    public ResponseEntity<BaseResponse<Void>> delete(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<BaseResponse<Void>> delete(@PathVariable String jenis, @PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         long start = System.nanoTime();
-        service.hapus(jwt, id);
-        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Calon anggota dihapus.", null));
+        service.hapus(jwt, jenis(jenis), id);
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Data dihapus.", null));
     }
 
     @PostMapping("/approval")
     @Operation(summary = "Setujui calon anggota ke jenjang pengguna (PC/PD/PW/PP)")
-    public ResponseEntity<BaseResponse<ApprovalHasilDto>> approve(@AuthenticationPrincipal Jwt jwt,
+    public ResponseEntity<BaseResponse<ApprovalHasilDto>> approve(@PathVariable String jenis, @AuthenticationPrincipal Jwt jwt,
                                                                   @RequestBody ApprovalRequest req) {
         long start = System.nanoTime();
-        ApprovalHasilDto data = service.setujui(jwt, req == null ? null : req.ids());
-        return ResponseEntity.ok(resp(HttpStatus.OK, start,
-                data.disetujui().size() + " calon anggota disetujui.", data));
+        ApprovalHasilDto data = service.setujui(jwt, jenis(jenis), req == null ? null : req.ids());
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, data.disetujui().size() + " data disetujui.", data));
     }
 
     @PutMapping("/{id}/kelulusan")
     @Operation(summary = "Tetapkan kelulusan; LULUS menjadikan calon anggota sebagai anggota dengan NPA baru")
-    public ResponseEntity<BaseResponse<KelulusanHasilDto>> kelulusan(@PathVariable long id, @AuthenticationPrincipal Jwt jwt,
-                                                                     @RequestBody KelulusanRequest req) {
+    public ResponseEntity<BaseResponse<KelulusanHasilDto>> kelulusan(@PathVariable String jenis, @PathVariable long id,
+                                                                     @AuthenticationPrincipal Jwt jwt, @RequestBody KelulusanRequest req) {
         long start = System.nanoTime();
+        if (jenis(jenis) != JenisCalon.CAANG) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "KELULUSAN_KHUSUS_CAANG", "Penetapan kelulusan hanya untuk calon anggota.");
+        }
         KelulusanHasilDto data = service.tetapkanKelulusan(jwt, id, req == null ? null : req.status());
         String msg = data.npa() != null
                 ? "Calon anggota lulus dan terdaftar sebagai anggota dengan NPA " + data.npa() + "."

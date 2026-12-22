@@ -38,10 +38,10 @@ import java.util.List;
  * Time: 05.23
  */
 @RestController
-@RequestMapping("/api/v1/{jenis:rekap-caang|heregistrasi}")
+@RequestMapping("/api/v1/{jenis:rekap-caang|rekap-pramaruf|heregistrasi}")
 @RequiredArgsConstructor
 @SecurityRequirement(name = "Bearer Authentication")
-@Tag(name = "Rekap Caang & Heregistrasi", description = "Konfirmasi ajuan rekap calon anggota dan heregistrasi oleh PP")
+@Tag(name = "Rekap & Heregistrasi", description = "Konfirmasi ajuan rekap caang, rekap pra ma'ruf, dan heregistrasi")
 public class AjuanController {
 
     private final AjuanService service;
@@ -50,6 +50,7 @@ public class AjuanController {
         return switch (s) {
             case "rekap-caang" -> JenisAjuan.REKAP_CAANG;
             case "heregistrasi" -> JenisAjuan.HEREGISTRASI;
+            case "rekap-pramaruf" -> JenisAjuan.REKAP_MUHADLOROH;
             default -> throw new BusinessException(HttpStatus.NOT_FOUND, "JENIS_TIDAK_DIKENAL", "Jenis ajuan tidak dikenal.");
         };
     }

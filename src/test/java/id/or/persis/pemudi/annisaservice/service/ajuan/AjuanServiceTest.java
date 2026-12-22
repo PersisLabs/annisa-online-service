@@ -111,6 +111,15 @@ class AjuanServiceTest {
     }
 
     @Test
+    void rekapPramarufMemakaiIzinUpdateKarenaTakAdaApprove() {
+        assertThat(JenisAjuan.REKAP_MUHADLOROH.izin("approve")).isEqualTo("rekapmuhadloroh.update");
+        assertThat(JenisAjuan.REKAP_MUHADLOROH.izin("read")).isEqualTo("rekapmuhadloroh.read");
+        assertThat(JenisAjuan.REKAP_CAANG.izin("approve")).isEqualTo("rekapcaang.approve");
+        assertThat(JenisAjuan.REKAP_MUHADLOROH.rekap()).isTrue();
+        assertThat(JenisAjuan.HEREGISTRASI.rekap()).isFalse();
+    }
+
+    @Test
     void kunciS3MengikutiFolderLama() {
         assertThat(JenisAjuan.HEREGISTRASI.kunci("bukti", "a.png")).isEqualTo("heregistrasi/bukti/a.png");
         assertThat(JenisAjuan.REKAP_CAANG.kunci(null, "a.xlsx")).isEqualTo("registrasi/a.xlsx");

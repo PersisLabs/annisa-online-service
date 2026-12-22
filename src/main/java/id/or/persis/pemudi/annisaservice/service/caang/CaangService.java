@@ -47,7 +47,8 @@ import java.util.stream.Collectors;
  */
 
 /**
- * Data calon anggota (t_caang): persetujuan berjenjang PC → PD → PW → PP, lalu penetapan kelulusan. Caang yang lulus
+ * Data calon anggota (t_caang) & pendaftar pra ma'ruf (t_muhadloroh): persetujuan berjenjang PC → PD → PW → PP
+ * (lihat {@link JenisCalon}). Khusus caang ada penetapan kelulusan: caang yang lulus
  * menjadi anggota baru dengan NPA dari t_temp_last_npa, sama seperti ApprovalCaangProcessor aplikasi lama.
  */
 @Log4j2
@@ -57,9 +58,6 @@ import java.util.stream.Collectors;
 public class CaangService {
 
     static final String KOSONG = "\u0000";
-    static final String IZIN_BACA = "caang.read";
-    static final String IZIN_UBAH = "caang.update";
-    static final String IZIN_HAPUS = "caang.delete";
     /** Kelulusan memakai izin ubah anggota (anggota.update_all/pw/pd/pc), seperti aplikasi lama. */
     static final String IZIN_KELULUSAN = "anggota.update_";
 
@@ -78,15 +76,17 @@ public class CaangService {
     private static final List<String> TABEL_WILAYAH = List.of("t_provinsi", "t_kabupaten", "t_kecamatan", "t_desa");
     private static final List<String> INDUK_WILAYAH = List.of("", "provinsi_id", "kabupaten_id", "kecamatan_id");
 
-    private static final String SQL_PILIH = """
-            select c.id_caang, c.nama_lengkap, c.email, c.tempat_lahir, cast(c.tanggal_lahir as char) tanggal_lahir,
+    /** Kolom id diberi alias id_caang dan kelulusan null untuk muhadloroh, agar pemetaan DTO sama. */
+    static String sqlPilih(JenisCalon j) {
+        return """
+            select c.%s id_caang, c.nama_lengkap, c.email, c.tempat_lahir, cast(c.tanggal_lahir as char) tanggal_lahir,
                    c.pekerjaan, c.status_merital, c.gol_darah, c.pendidikan_terakhir, mp.pendidikan n_pendidikan,
                    c.no_telpon, c.no_telpon2, c.alamat, c.provinsi, pr.nama n_provinsi, c.kota, kb.nama n_kota,
                    c.kecamatan, kc.nama n_kecamatan, c.desa, ds.nama n_desa, c.pw, w.nama_pw n_pw, c.pd, d.nama_pd n_pd,
                    c.pc, pc.nama_pc n_pc, c.pj, c.nama_pj, c.tempat_maruf,
                    cast(c.tanggal_maruf_start as char) maruf_mulai, cast(c.tanggal_maruf_end as char) maruf_selesai,
-                   cast(c.reg_date as char) reg_date, c.status, c.status_kelulusan, c.foto
-            from t_caang c
+                   cast(c.reg_date as char) reg_date, c.status, %s status_kelulusan, c.foto
+            from %s c
                      left join t_master_pendidikan mp on mp.id_tingkat_pendidikan = c.pendidikan_terakhir
                      left join t_provinsi pr on pr.id = c.provinsi
                      left join t_kabupaten kb on kb.id = c.kota
@@ -95,7 +95,8 @@ public class CaangService {
                      left join t_pw w on w.kd_pw = c.pw
                      left join t_pd d on d.kd_pd = c.pd
                      left join t_pc pc on pc.kd_pc = c.pc
-            where c.deleted_at is null""";
+            where c.deleted_at is null""".formatted(j.kolomId, j.adaKelulusan ? "c.status_kelulusan" : "null", j.tabel);
+    }
 
     private final JdbcTemplate jdbc;
     private final CakupanAnggota cakupanAnggota;
@@ -106,46 +107,46 @@ public class CaangService {
     // ------------------------------------------------------------------ baca
 
     @Transactional(readOnly = true)
-    public List<CaangDto> daftar(Jwt jwt) {
-        Akses.wajib(jwt, IZIN_BACA);
+    public List<CaangDto> daftar(Jwt jwt, JenisCalon j) {
+        Akses.wajib(jwt, j.izin("read"));
         List<Object> isi = new ArrayList<>();
         String w = cakupanSql(cakupanAnggota.dari(jwt), isi);
-        return jdbc.queryForList(SQL_PILIH + w + " order by c.reg_date desc, c.id_caang desc", isi.toArray())
-                .stream().map(r -> dto(r, false)).toList();
+        return jdbc.queryForList(sqlPilih(j) + w + " order by c.reg_date desc, c." + j.kolomId + " desc", isi.toArray())
+                .stream().map(r -> dto(j, r, false)).toList();
     }
 
     @Transactional(readOnly = true)
-    public CaangDto detail(Jwt jwt, long id) {
-        Akses.wajib(jwt, IZIN_BACA);
-        return dto(baris(cakupanAnggota.dari(jwt), id), true);
+    public CaangDto detail(Jwt jwt, JenisCalon j, long id) {
+        Akses.wajib(jwt, j.izin("read"));
+        return dto(j, baris(j, cakupanAnggota.dari(jwt), id), true);
     }
 
     // ------------------------------------------------------------------ ubah & hapus
 
-    public CaangDto ubah(Jwt jwt, long id, CaangRequest req) {
-        Akses.wajib(jwt, IZIN_UBAH);
+    public CaangDto ubah(Jwt jwt, JenisCalon j, long id, CaangRequest req) {
+        Akses.wajib(jwt, j.izin("update"));
         CakupanWilayah c = cakupanAnggota.dari(jwt);
-        baris(c, id);
-        Map<String, Object> kolom = siapkan(req, id);
+        baris(j, c, id);
+        Map<String, Object> kolom = siapkan(j, req, id);
         if (!mencakup(c, (String) kolom.get("pw"), (String) kolom.get("pd"), (String) kolom.get("pc"), (String) kolom.get("pj"))) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "DI_LUAR_CAKUPAN",
-                    "Afwan, struktur baru calon anggota ini di luar cakupan wilayah ukhti.");
+                    "Afwan, struktur baru " + j.label.toLowerCase() + " ini di luar cakupan wilayah ukhti.");
         }
         kolom.put("last_updated", Timestamp.valueOf(LocalDateTime.now()));
         List<Object> isi = new ArrayList<>(kolom.values());
         isi.add(id);
-        jdbc.update("update t_caang set " + kolom.keySet().stream().map(k -> k + " = ?").collect(Collectors.joining(", "))
-                + " where id_caang = ? and deleted_at is null", isi.toArray());
-        log.info("Caang {} diubah oleh {}", id, jwt.getSubject());
-        return dto(baris(c, id), true);
+        jdbc.update("update " + j.tabel + " set " + kolom.keySet().stream().map(k -> k + " = ?").collect(Collectors.joining(", "))
+                + " where " + j.kolomId + " = ? and deleted_at is null", isi.toArray());
+        log.info("{} {} diubah oleh {}", j.label, id, jwt.getSubject());
+        return dto(j, baris(j, c, id), true);
     }
 
-    public void hapus(Jwt jwt, long id) {
-        Akses.wajib(jwt, IZIN_HAPUS);
-        baris(cakupanAnggota.dari(jwt), id);
-        jdbc.update("update t_caang set deleted_at = ? where id_caang = ? and deleted_at is null",
+    public void hapus(Jwt jwt, JenisCalon j, long id) {
+        Akses.wajib(jwt, j.izin("delete"));
+        baris(j, cakupanAnggota.dari(jwt), id);
+        jdbc.update("update " + j.tabel + " set deleted_at = ? where " + j.kolomId + " = ? and deleted_at is null",
                 Timestamp.valueOf(LocalDateTime.now()), id);
-        log.info("Caang {} dihapus oleh {}", id, jwt.getSubject());
+        log.info("{} {} dihapus oleh {}", j.label, id, jwt.getSubject());
     }
 
     // ------------------------------------------------------------------ approval
@@ -154,16 +155,16 @@ public class CaangService {
      * Setujui caang ke jenjang pengguna (PC/PD/PW/PP). Kode unit penyetuju dicatat di kolom tingkatnya. Status tidak
      * pernah mundur: caang yang sudah berada di jenjang yang sama atau lebih tinggi dilewati.
      */
-    public ApprovalHasilDto setujui(Jwt jwt, List<Long> ids) {
-        Akses.wajib(jwt, IZIN_UBAH);
+    public ApprovalHasilDto setujui(Jwt jwt, JenisCalon j, List<Long> ids) {
+        Akses.wajib(jwt, j.izin("update"));
         if (ids == null || ids.isEmpty()) {
-            throw salah("ID_KOSONG", "Pilih minimal satu calon anggota.");
+            throw salah("ID_KOSONG", "Pilih minimal satu data.");
         }
         CakupanWilayah c = cakupanAnggota.dari(jwt);
         int level = levelUser(c);
         if (level > 3) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "TINGKAT_TIDAK_BERWENANG",
-                    "Persetujuan calon anggota hanya oleh pimpinan PC, PD, PW, atau PP.");
+                    "Persetujuan " + j.label.toLowerCase() + " hanya oleh pimpinan PC, PD, PW, atau PP.");
         }
         String target = STATUS.get(4 - level);
         String kolomUnit = switch (level) {
@@ -188,7 +189,7 @@ public class CaangService {
         List<Map<String, Object>> diberitahu = new ArrayList<>();
         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
         for (Long id : ids.stream().distinct().toList()) {
-            List<Map<String, Object>> r = cari(c, id);
+            List<Map<String, Object>> r = cari(j, c, id);
             if (r.isEmpty()) {
                 lewat.add(new ApprovalHasilDto.Dilewati(id, "Tidak ditemukan atau di luar cakupan."));
                 continue;
@@ -199,15 +200,18 @@ public class CaangService {
                 continue;
             }
             if (kolomUnit == null) {
-                jdbc.update("update t_caang set status = ?, last_updated = ? where id_caang = ?", target, now, id);
-                diberitahu.add(r.getFirst());
+                jdbc.update("update " + j.tabel + " set status = ?, last_updated = ? where " + j.kolomId + " = ?", target, now, id);
+                // Muhadloroh diberi tahu bersama e-Syahadah (Modul 8d), bukan di sini.
+                if (j.adaKelulusan) {
+                    diberitahu.add(r.getFirst());
+                }
             } else {
-                jdbc.update("update t_caang set status = ?, " + kolomUnit + " = ?, last_updated = ? where id_caang = ?",
+                jdbc.update("update " + j.tabel + " set status = ?, " + kolomUnit + " = ?, last_updated = ? where " + j.kolomId + " = ?",
                         target, kodeUnit, now, id);
             }
             ok.add(id);
         }
-        log.info("Caang {} disetujui {} oleh {}", ok, target, jwt.getSubject());
+        log.info("{} {} disetujui {} oleh {}", j.label, ok, target, jwt.getSubject());
         setelahCommit(() -> diberitahu.forEach(r -> wa(teks(r.get("no_telpon")), pesanApprovedPp(teks(r.get("nama_lengkap"))))));
         return new ApprovalHasilDto(target, ok, lewat);
     }
@@ -215,12 +219,13 @@ public class CaangService {
     // ------------------------------------------------------------------ kelulusan
 
     public KelulusanHasilDto tetapkanKelulusan(Jwt jwt, long id, String status) {
+        JenisCalon j = JenisCalon.CAANG;
         Akses.wajibSalahSatu(jwt, IZIN_KELULUSAN);
         String s = bersih(status).toUpperCase();
         if (!s.equals("LULUS") && !s.equals("TIDAK_LULUS")) {
             throw salah("KELULUSAN_TIDAK_VALID", "Status kelulusan harus LULUS atau TIDAK_LULUS.");
         }
-        Map<String, Object> r = baris(cakupanAnggota.dari(jwt), id);
+        Map<String, Object> r = baris(j, cakupanAnggota.dari(jwt), id);
         if (!"APPROVED_BY_PP".equals(teks(r.get("status")))) {
             throw salah("BELUM_DISETUJUI_PP", "Status kelulusan hanya bisa ditetapkan setelah disetujui PP.");
         }
@@ -394,7 +399,7 @@ public class CaangService {
     // ------------------------------------------------------------------ validasi ubah
 
     /** Validasi permintaan ubah; PD & PW diturunkan dari PC di master bila tersedia. */
-    Map<String, Object> siapkan(CaangRequest req, long id) {
+    Map<String, Object> siapkan(JenisCalon j, CaangRequest req, long id) {
         List<String> galat = new ArrayList<>();
         Map<String, Object> k = new LinkedHashMap<>();
         k.put("nama_lengkap", wajib(galat, req.nama(), "Nama", 50));
@@ -410,7 +415,7 @@ public class CaangService {
         }
         k.put("tanggal_lahir", lahir == null ? null : java.sql.Date.valueOf(lahir));
         k.put("pekerjaan", wajib(galat, req.pekerjaan(), "Pekerjaan", 25));
-        k.put("status_merital", meritalKeDb(req.statusMerital(), galat));
+        k.put("status_merital", meritalKeDb(j, req.statusMerital(), galat));
         String gol = bersih(req.golDarah()).toUpperCase();
         if (!GOL_DARAH.contains(gol)) {
             galat.add("Golongan darah harus salah satu dari " + String.join(", ", GOL_DARAH) + ".");
@@ -448,10 +453,10 @@ public class CaangService {
             galat.add("Kode PJ maksimal 10 dan nama PJ maksimal 100 karakter.");
         }
         if (!galat.isEmpty()) {
-            throw salah("DATA_TIDAK_VALID", "Data calon anggota belum valid: " + String.join(" ", galat));
+            throw salah("DATA_TIDAK_VALID", "Data " + j.label.toLowerCase() + " belum valid: " + String.join(" ", galat));
         }
-        if (hitung("select count(*) from t_caang where email = ? and id_caang <> ?", email, id) > 0) {
-            throw salah("EMAIL_SUDAH_DIPAKAI", "Email " + email + " sudah dipakai calon anggota lain.");
+        if (hitung("select count(*) from " + j.tabel + " where email = ? and " + j.kolomId + " <> ?", email, id) > 0) {
+            throw salah("EMAIL_SUDAH_DIPAKAI", "Email " + email + " sudah dipakai " + j.label.toLowerCase() + " lain.");
         }
 
         List<String> wil = wilayah(req);
@@ -516,11 +521,11 @@ public class CaangService {
         return nilai;
     }
 
-    static String meritalKeDb(String s, List<String> galat) {
+    static String meritalKeDb(JenisCalon j, String s, List<String> galat) {
         String v = bersih(s).toUpperCase();
         return switch (v) {
             case "SINGLE", "MENIKAH" -> v;
-            case "JANDA", "DUDA" -> "DUDA";
+            case "JANDA", "DUDA" -> j.nilaiJanda;
             default -> {
                 galat.add("Status merital harus SINGLE, MENIKAH, atau JANDA.");
                 yield null;
@@ -640,23 +645,23 @@ public class CaangService {
 
     // ------------------------------------------------------------------ bantuan
 
-    private List<Map<String, Object>> cari(CakupanWilayah c, long id) {
+    private List<Map<String, Object>> cari(JenisCalon j, CakupanWilayah c, long id) {
         List<Object> isi = new ArrayList<>();
         String w = cakupanSql(c, isi);
         isi.add(id);
-        return jdbc.queryForList(SQL_PILIH + w + " and c.id_caang = ?", isi.toArray());
+        return jdbc.queryForList(sqlPilih(j) + w + " and c." + j.kolomId + " = ?", isi.toArray());
     }
 
-    private Map<String, Object> baris(CakupanWilayah c, long id) {
-        List<Map<String, Object>> r = cari(c, id);
+    private Map<String, Object> baris(JenisCalon j, CakupanWilayah c, long id) {
+        List<Map<String, Object>> r = cari(j, c, id);
         if (r.isEmpty()) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "CAANG_TIDAK_ADA",
-                    "Data calon anggota tidak ditemukan atau di luar cakupan wilayah ukhti.");
+                    "Data " + j.label.toLowerCase() + " tidak ditemukan atau di luar cakupan wilayah ukhti.");
         }
         return r.getFirst();
     }
 
-    CaangDto dto(Map<String, Object> r, boolean riwayat) {
+    CaangDto dto(JenisCalon j, Map<String, Object> r, boolean riwayat) {
         long id = ((Number) r.get("id_caang")).longValue();
         String kelulusan = teks(r.get("status_kelulusan"));
         return new CaangDto(id, teks(r.get("nama_lengkap")), teks(r.get("email")), teks(r.get("tempat_lahir")),
@@ -670,27 +675,27 @@ public class CaangService {
                 teks(r.get("tempat_maruf")), tanggalTeks(r.get("maruf_mulai")), tanggalTeks(r.get("maruf_selesai")),
                 tanggalTeks(r.get("reg_date")), teks(r.get("status")),
                 kelulusan == null || "BELUM_DITENTUKAN".equals(kelulusan) ? null : kelulusan, teks(r.get("foto")),
-                riwayat ? keluarga(id) : null, riwayat ? pendidikan(id) : null, riwayat ? organisasi(id) : null);
+                riwayat ? keluarga(j, id) : null, riwayat ? pendidikan(j, id) : null, riwayat ? organisasi(j, id) : null);
     }
 
-    private List<CaangDto.Keluarga> keluarga(long id) {
+    private List<CaangDto.Keluarga> keluarga(JenisCalon j, long id) {
         return jdbc.queryForList("select nama_keluarga, hubungan, jumlah_anak, alamat, keterangan, status_anggota "
-                        + "from t_caang_keluarga where id_caang = ? and deleted_at is null order by id_keluarga", id).stream()
+                        + "from " + j.riwayat("keluarga") + " where " + j.kolomId + " = ? and deleted_at is null order by id_keluarga", id).stream()
                 .map(r -> new CaangDto.Keluarga(teks(r.get("nama_keluarga")), teks(r.get("hubungan")), angka(r.get("jumlah_anak")),
                         teks(r.get("alamat")), teks(r.get("keterangan")), teks(r.get("status_anggota")))).toList();
     }
 
-    private List<CaangDto.Pendidikan> pendidikan(long id) {
+    private List<CaangDto.Pendidikan> pendidikan(JenisCalon j, long id) {
         return jdbc.queryForList("select mp.pendidikan, p.instansi, p.jurusan, p.tahun_masuk, p.tahun_keluar, p.jenis_pendidikan "
-                        + "from t_caang_pendidikan p left join t_master_pendidikan mp on mp.id_tingkat_pendidikan = p.id_master_pendidikan "
-                        + "where p.id_caang = ? order by p.tahun_masuk", id).stream()
+                        + "from " + j.riwayat("pendidikan") + " p left join t_master_pendidikan mp on mp.id_tingkat_pendidikan = p.id_master_pendidikan "
+                        + "where p." + j.kolomId + " = ? order by p.tahun_masuk", id).stream()
                 .map(r -> new CaangDto.Pendidikan(teks(r.get("pendidikan")), teks(r.get("instansi")), teks(r.get("jurusan")),
                         angka(r.get("tahun_masuk")), angka(r.get("tahun_keluar")), teks(r.get("jenis_pendidikan")))).toList();
     }
 
-    private List<CaangDto.Organisasi> organisasi(long id) {
+    private List<CaangDto.Organisasi> organisasi(JenisCalon j, long id) {
         return jdbc.queryForList("select nama_organisasi, jabatan, tingkat, tahun_mulai, tahun_selesai, lokasi "
-                        + "from t_caang_organisasi where id_caang = ? and deleted_at is null order by tahun_mulai", id).stream()
+                        + "from " + j.riwayat("organisasi") + " where " + j.kolomId + " = ? and deleted_at is null order by tahun_mulai", id).stream()
                 .map(r -> new CaangDto.Organisasi(teks(r.get("nama_organisasi")), teks(r.get("jabatan")), teks(r.get("tingkat")),
                         angka(r.get("tahun_mulai")), angka(r.get("tahun_selesai")), teks(r.get("lokasi")))).toList();
     }

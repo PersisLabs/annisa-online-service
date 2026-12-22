@@ -110,13 +110,36 @@ class CaangServiceTest {
     @Test
     void statusMeritalJandaDisimpanSebagaiDudaSepertiProduksi() {
         List<String> galat = new ArrayList<>();
-        assertThat(CaangService.meritalKeDb("janda", galat)).isEqualTo("DUDA");
-        assertThat(CaangService.meritalKeDb("SINGLE", galat)).isEqualTo("SINGLE");
+        assertThat(CaangService.meritalKeDb(JenisCalon.CAANG, "janda", galat)).isEqualTo("DUDA");
+        assertThat(CaangService.meritalKeDb(JenisCalon.MUHADLOROH, "janda", galat)).isEqualTo("JANDA");
+        assertThat(CaangService.meritalKeDb(JenisCalon.CAANG, "SINGLE", galat)).isEqualTo("SINGLE");
         assertThat(galat).isEmpty();
-        assertThat(CaangService.meritalKeDb("CERAI", galat)).isNull();
+        assertThat(CaangService.meritalKeDb(JenisCalon.CAANG, "CERAI", galat)).isNull();
         assertThat(galat).hasSize(1);
         assertThat(CaangService.meritalDariDb("DUDA")).isEqualTo("JANDA");
         assertThat(CaangService.meritalDariDb("")).isNull();
+    }
+
+    @Test
+    void sqlMuhadlorohMemakaiTabelDanKolomIdnyaTanpaKelulusan() {
+        String sql = CaangService.sqlPilih(JenisCalon.MUHADLOROH);
+        assertThat(sql).contains("from t_muhadloroh c").contains("c.id_muhadloroh id_caang").contains("null status_kelulusan");
+        assertThat(CaangService.sqlPilih(JenisCalon.CAANG)).contains("from t_caang c").contains("c.status_kelulusan status_kelulusan");
+    }
+
+    @Test
+    void approvalPpMuhadlorohTidakMengirimWhatsAppDanMemakaiIzinMuhadloroh() {
+        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.update")), JenisCalon.MUHADLOROH, List.of(5L)))
+                .satisfies(e -> assertThat(((BusinessException) e).getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        when(cakupanAnggota.dari(any())).thenReturn(PP);
+        when(jdbc.queryForList(contains("from t_muhadloroh c"), eq(5L))).thenReturn(List.of(caang(5, "INIT")));
+
+        ApprovalHasilDto h = service.setujui(jwt(List.of("muhadloroh.update")), JenisCalon.MUHADLOROH, List.of(5L));
+
+        assertThat(h.disetujui()).containsExactly(5L);
+        verify(jdbc).update(contains("update t_muhadloroh set status = ?"), eq("APPROVED_BY_PP"), any(), eq(5L));
+        verifyNoInteractions(whatsAppService);
     }
 
     @Test
@@ -133,7 +156,7 @@ class CaangServiceTest {
         when(jdbc.queryForList(anyString(), eq("PD001"), eq("PD001"), eq(2L))).thenReturn(List.of(caang(2, "APPROVED_BY_PW")));
         when(jdbc.queryForList(anyString(), eq("PD001"), eq("PD001"), eq(3L))).thenReturn(List.of());
 
-        ApprovalHasilDto h = service.setujui(jwt(List.of("caang.update")), List.of(1L, 2L, 3L, 1L));
+        ApprovalHasilDto h = service.setujui(jwt(List.of("caang.update")), JenisCalon.CAANG, List.of(1L, 2L, 3L, 1L));
 
         assertThat(h.status()).isEqualTo("APPROVED_BY_PD");
         assertThat(h.disetujui()).containsExactly(1L);
@@ -147,7 +170,7 @@ class CaangServiceTest {
         when(cakupanAnggota.dari(any())).thenReturn(PP);
         when(jdbc.queryForList(anyString(), eq(5L))).thenReturn(List.of(caang(5, "APPROVED_BY_PW")));
 
-        ApprovalHasilDto h = service.setujui(jwt(List.of("caang.update")), List.of(5L));
+        ApprovalHasilDto h = service.setujui(jwt(List.of("caang.update")), JenisCalon.CAANG, List.of(5L));
 
         assertThat(h.disetujui()).containsExactly(5L);
         verify(whatsAppService).sendWelcomeNotification(eq("081200000000"), contains("APPROVED"));
@@ -155,14 +178,14 @@ class CaangServiceTest {
 
     @Test
     void approvalDitolakUntukAnggotaBiasaDanTanpaIzin() {
-        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.read")), List.of(1L)))
+        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.read")), JenisCalon.CAANG, List.of(1L)))
                 .isInstanceOf(BusinessException.class)
                 .satisfies(e -> assertThat(((BusinessException) e).getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
         when(cakupanAnggota.dari(any())).thenReturn(ANGGOTA);
-        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.update")), List.of(1L)))
+        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.update")), JenisCalon.CAANG, List.of(1L)))
                 .satisfies(e -> assertThat(kode(e)).isEqualTo("TINGKAT_TIDAK_BERWENANG"));
-        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.update")), List.of()))
+        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.update")), JenisCalon.CAANG, List.of()))
                 .satisfies(e -> assertThat(kode(e)).isEqualTo("ID_KOSONG"));
     }
 

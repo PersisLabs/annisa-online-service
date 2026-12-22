@@ -73,7 +73,7 @@ public class AjuanService {
                 .collect(Collectors.groupingBy(r -> ((Number) r.get("induk")).longValue(),
                         Collectors.mapping(r -> new AjuanDto.Berkas(String.valueOf(r.get("id")),
                                 "excel".equals(teks(r.get("filetype"))) ? "excel" : "image", teks(r.get("path"))), Collectors.toList())));
-        String jumlah = j == JenisAjuan.REKAP_CAANG ? "r.jumlah, cast(r.tanggal_maruf as char) tanggal_maruf" : "null jumlah, null tanggal_maruf";
+        String jumlah = j.rekap() ? "r.jumlah, cast(r.tanggal_maruf as char) tanggal_maruf" : "null jumlah, null tanggal_maruf";
         return jdbc.queryForList("""
                         select r.id, r.npa, r.name, r.email, r.phone_number, %s, cast(r.created_at as char) dibuat, r.status,
                                r.path_excel, r.path_image, a.nama_lengkap, a.pw, w.nama_pw, a.pd, d.nama_pd, a.pc, c.nama_pc
@@ -184,7 +184,8 @@ public class AjuanService {
         log.info("{} {} disetujui oleh {} ({} anggota diperbarui, {} NPA tidak dikenal)", j.label, id, jwt.getSubject(),
                 diperbarui, tidakDikenal.size());
         String subjek = j == JenisAjuan.HEREGISTRASI ? "Heregistrasi Berhasil" : "Ajuan Data Rekap Registrasi Berhasil";
-        String html = j == JenisAjuan.HEREGISTRASI ? htmlHerDisetujui() : htmlRekapDisetujui();
+        String html = j == JenisAjuan.HEREGISTRASI ? htmlHerDisetujui()
+                : htmlRekapDisetujui(j == JenisAjuan.REKAP_MUHADLOROH ? "peserta Pra Ma'ruf" : "calon Anggota");
         setelahCommit(() -> penerima.forEach(e -> kirim(e, subjek, html)));
         return new SetujuiAjuanDto(id, APPROVED, diperbarui, tidakDikenal);
     }
@@ -325,8 +326,8 @@ public class AjuanService {
                 </div></body></html>""".formatted(isi);
     }
 
-    static String htmlRekapDisetujui() {
-        return bingkai("<p>Alhamdulillahirobbil 'alamin,</p><p>Jazakumullohu khoiron katsiron, pengajuan data calon Anggota "
+    static String htmlRekapDisetujui(String siapa) {
+        return bingkai("<p>Alhamdulillahirobbil 'alamin,</p><p>Jazakumullohu khoiron katsiron, pengajuan data " + siapa + " "
                 + "Pemudi Persis " + LocalDate.now().getYear() + " telah kami proses. Dengan ini anti telah membantu proses "
                 + "digitalisasi data Anggota di Pemudi PERSIS.</p>");
     }
