@@ -44,8 +44,9 @@ spring:
       on-profile: default
   flyway:
     schemas: ${DB_NAME:annisa}
-    locations: classpath:db/migration/dev
+    locations: classpath:db/migration
     baselineOnMigrate: true
+    baselineVersion: 1.23122026.0418
 mail:
   host: ${MAIL_HOST:smtp-relay.brevo.com}
   port: ${MAIL_PORT:587}

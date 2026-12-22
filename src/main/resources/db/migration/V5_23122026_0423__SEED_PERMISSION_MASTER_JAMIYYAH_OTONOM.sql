@@ -1,4 +1,4 @@
--- Modul 2: izin master PW/PD/PC & otonom.
+-- Dipindahkan dari V50 lama (Modul 2): izin master PW/PD/PC & otonom.
 -- Tulis (create/update/delete) hanya untuk pengurus pusat (admin_pp, tasykil_pp), karena API belum
 -- membatasi cakupan wilayah untuk master. Role lain yang sudah punya jamiyyah.read cukup diberi read.
 -- INSERT IGNORE: tidak menimpa izin yang sudah ada.
