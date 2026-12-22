@@ -54,7 +54,7 @@ import java.util.stream.Collectors;
  *     melihat semua survei PJ di cabangnya tetapi hanya survei PD/PW induknya sendiri.</li>
  *     <li>Poin {@code total_point} & {@code point_c1..c6} dihitung di server dari jawaban.</li>
  *     <li>Periode dibulatkan ke awal/akhir bulan dan tidak boleh bentrok dengan survei lain untuk unit yang sama.</li>
- *     <li>Hapus = soft delete ({@code deleted_at}). Unggah foto belum didukung (foto baru = {@code default.png}).</li>
+ *     <li>Hapus = soft delete ({@code deleted_at}, {@code deleted}, {@code deleted_by}). Unggah foto belum didukung (foto baru = {@code default.png}).</li>
  * </ul>
  */
 @Log4j2
@@ -156,8 +156,8 @@ public class PerformaService {
         Akses.wajib(jwt, t.izin("delete"));
         baris(t, cakupanAnggota.dari(jwt), id);
         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
-        jdbc.update("update " + t.tabel() + " set deleted_at = ?, updated_at = ?, updated_by = ? where kd = ? and deleted_at is null",
-                now, now, jwt.getSubject(), id);
+        jdbc.update("update " + t.tabel() + " set deleted_at = ?, deleted = 1, deleted_by = ? where kd = ? and deleted_at is null",
+                now, jwt.getSubject(), id);
         log.info("IPJ {} {} dihapus oleh {}", t.kode, id, jwt.getSubject());
     }
 
