@@ -1,0 +1,105 @@
+package id.or.persis.pemudi.annisaservice.controller;
+
+import id.or.persis.pemudi.annisaservice.dto.caang.ApprovalHasilDto;
+import id.or.persis.pemudi.annisaservice.dto.caang.ApprovalRequest;
+import id.or.persis.pemudi.annisaservice.dto.caang.CaangDto;
+import id.or.persis.pemudi.annisaservice.dto.caang.CaangRequest;
+import id.or.persis.pemudi.annisaservice.dto.caang.KelulusanHasilDto;
+import id.or.persis.pemudi.annisaservice.dto.caang.KelulusanRequest;
+import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
+import id.or.persis.pemudi.annisaservice.exception.ResponseBuilder;
+import id.or.persis.pemudi.annisaservice.service.caang.CaangService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * Created by IntelliJ IDEA.
+ * Project : annisa-online-service
+ * User: hendisantika
+ * Email: hendisantika@gmail.com
+ * Telegram : @hendisantika34
+ * Link : s.id/hendisantika
+ * Date: 23/12/26
+ * Time: 05.00
+ */
+@RestController
+@RequestMapping("/api/v1/caang")
+@RequiredArgsConstructor
+@SecurityRequirement(name = "Bearer Authentication")
+@Tag(name = "Calon Anggota", description = "Data calon anggota: persetujuan berjenjang & kelulusan")
+public class CaangController {
+
+    private final CaangService service;
+
+    @GetMapping
+    @Operation(summary = "Daftar calon anggota dalam cakupan wilayah")
+    public ResponseEntity<BaseResponse<List<CaangDto>>> list(@AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.daftar(jwt)));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Detail calon anggota beserta riwayat keluarga, pendidikan, organisasi")
+    public ResponseEntity<BaseResponse<CaangDto>> get(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.detail(jwt, id)));
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Ubah data calon anggota")
+    public ResponseEntity<BaseResponse<CaangDto>> update(@PathVariable long id, @AuthenticationPrincipal Jwt jwt,
+                                                         @RequestBody CaangRequest req) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Data calon anggota diperbarui.", service.ubah(jwt, id, req)));
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Hapus calon anggota (soft delete)")
+    public ResponseEntity<BaseResponse<Void>> delete(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        service.hapus(jwt, id);
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Calon anggota dihapus.", null));
+    }
+
+    @PostMapping("/approval")
+    @Operation(summary = "Setujui calon anggota ke jenjang pengguna (PC/PD/PW/PP)")
+    public ResponseEntity<BaseResponse<ApprovalHasilDto>> approve(@AuthenticationPrincipal Jwt jwt,
+                                                                  @RequestBody ApprovalRequest req) {
+        long start = System.nanoTime();
+        ApprovalHasilDto data = service.setujui(jwt, req == null ? null : req.ids());
+        return ResponseEntity.ok(resp(HttpStatus.OK, start,
+                data.disetujui().size() + " calon anggota disetujui.", data));
+    }
+
+    @PutMapping("/{id}/kelulusan")
+    @Operation(summary = "Tetapkan kelulusan; LULUS menjadikan calon anggota sebagai anggota dengan NPA baru")
+    public ResponseEntity<BaseResponse<KelulusanHasilDto>> kelulusan(@PathVariable long id, @AuthenticationPrincipal Jwt jwt,
+                                                                     @RequestBody KelulusanRequest req) {
+        long start = System.nanoTime();
+        KelulusanHasilDto data = service.tetapkanKelulusan(jwt, id, req == null ? null : req.status());
+        String msg = data.npa() != null
+                ? "Calon anggota lulus dan terdaftar sebagai anggota dengan NPA " + data.npa() + "."
+                : "Calon anggota ditetapkan tidak lulus.";
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, msg, data));
+    }
+
+    private static <T> BaseResponse<T> resp(HttpStatus status, long start, String msg, T data) {
+        return ResponseBuilder.buildResponse(status, (System.nanoTime() - start) / 1_000_000, msg, data);
+    }
+}

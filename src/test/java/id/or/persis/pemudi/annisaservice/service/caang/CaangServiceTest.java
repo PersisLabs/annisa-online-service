@@ -1,0 +1,226 @@
+package id.or.persis.pemudi.annisaservice.service.caang;
+
+import id.or.persis.pemudi.annisaservice.config.WhatsAppConfig;
+import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
+import id.or.persis.pemudi.annisaservice.dto.caang.ApprovalHasilDto;
+import id.or.persis.pemudi.annisaservice.exception.BusinessException;
+import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.mail.MailService;
+import id.or.persis.pemudi.annisaservice.service.whatsapp.WhatsAppService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.Jwt;
+
+import java.time.LocalDate;
+import java.time.Year;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+/**
+ * Created by IntelliJ IDEA.
+ * Project : annisa-online-service
+ * User: hendisantika
+ * Email: hendisantika@gmail.com
+ * Telegram : @hendisantika34
+ * Link : s.id/hendisantika
+ * Date: 23/12/26
+ * Time: 05.00
+ */
+@ExtendWith(MockitoExtension.class)
+class CaangServiceTest {
+
+    @Mock
+    JdbcTemplate jdbc;
+    @Mock
+    CakupanAnggota cakupanAnggota;
+    @Mock
+    WhatsAppService whatsAppService;
+    @Mock
+    WhatsAppConfig whatsAppConfig;
+    @Mock
+    MailService mailService;
+
+    private CaangService service;
+
+    private static final CakupanWilayah PP = CakupanWilayah.builder().tingkat("PP").build();
+    private static final CakupanWilayah PD = CakupanWilayah.builder().tingkat("PD").pw("PW001").pd("PD001").build();
+    private static final CakupanWilayah PC = CakupanWilayah.builder().tingkat("PC").pw("PW001").pd("PD001").pc("PC002").build();
+    private static final CakupanWilayah ANGGOTA = CakupanWilayah.builder().tingkat("ANGGOTA").pc("PC002").pj("PJ01").build();
+
+    @BeforeEach
+    void setUp() {
+        service = new CaangService(jdbc, cakupanAnggota, whatsAppService, whatsAppConfig, mailService);
+    }
+
+    private static Jwt jwt(List<String> permissions) {
+        return Jwt.withTokenValue("t").header("alg", "HS256").subject("21.0101")
+                .claim("roles", List.of("admin_pc")).claim("permissions", permissions).build();
+    }
+
+    private static String kode(Throwable e) {
+        return ((BusinessException) e).getErrorCode();
+    }
+
+    private static Map<String, Object> caang(long id, String status) {
+        Map<String, Object> r = new HashMap<>();
+        r.put("id_caang", id);
+        r.put("status", status);
+        r.put("nama_lengkap", "Fulanah Uji");
+        r.put("no_telpon", "081200000000");
+        return r;
+    }
+
+    @Test
+    void cakupanSqlMengikutiTingkatPengguna() {
+        List<Object> isi = new ArrayList<>();
+        assertThat(CaangService.cakupanSql(PP, isi)).isEmpty();
+        assertThat(isi).isEmpty();
+
+        assertThat(CaangService.cakupanSql(PD, isi)).contains("c.pd = ?").contains("p.kd_pd = ?");
+        assertThat(isi).containsExactly("PD001", "PD001");
+
+        isi.clear();
+        assertThat(CaangService.cakupanSql(PC, isi)).isEqualTo(" and c.pc = ?");
+        assertThat(isi).containsExactly("PC002");
+
+        isi.clear();
+        CakupanWilayah pwTanpaKode = CakupanWilayah.builder().tingkat("PW").build();
+        CaangService.cakupanSql(pwTanpaKode, isi);
+        assertThat(isi).containsOnly(CaangService.KOSONG);
+    }
+
+    @Test
+    void statusMeritalJandaDisimpanSebagaiDudaSepertiProduksi() {
+        List<String> galat = new ArrayList<>();
+        assertThat(CaangService.meritalKeDb("janda", galat)).isEqualTo("DUDA");
+        assertThat(CaangService.meritalKeDb("SINGLE", galat)).isEqualTo("SINGLE");
+        assertThat(galat).isEmpty();
+        assertThat(CaangService.meritalKeDb("CERAI", galat)).isNull();
+        assertThat(galat).hasSize(1);
+        assertThat(CaangService.meritalDariDb("DUDA")).isEqualTo("JANDA");
+        assertThat(CaangService.meritalDariDb("")).isNull();
+    }
+
+    @Test
+    void masaAktifKtaMengikutiAturanLama() {
+        assertThat(CaangService.masaAktif(LocalDate.of(2000, 5, 1))).isEqualTo(LocalDate.of(2026, 12, 30));
+        assertThat(CaangService.masaAktif(LocalDate.of(1987, 1, 1))).isEqualTo(LocalDate.of(2026, 12, 30));
+        assertThat(CaangService.masaAktif(LocalDate.of(1980, 3, 9))).isEqualTo(LocalDate.of(2021, 3, 9));
+    }
+
+    @Test
+    void approvalOlehPdHanyaMenaikkanStatusDanMelewatiYangSudahLebihTinggi() {
+        when(cakupanAnggota.dari(any())).thenReturn(PD);
+        when(jdbc.queryForList(anyString(), eq("PD001"), eq("PD001"), eq(1L))).thenReturn(List.of(caang(1, "APPROVED_BY_PC")));
+        when(jdbc.queryForList(anyString(), eq("PD001"), eq("PD001"), eq(2L))).thenReturn(List.of(caang(2, "APPROVED_BY_PW")));
+        when(jdbc.queryForList(anyString(), eq("PD001"), eq("PD001"), eq(3L))).thenReturn(List.of());
+
+        ApprovalHasilDto h = service.setujui(jwt(List.of("caang.update")), List.of(1L, 2L, 3L, 1L));
+
+        assertThat(h.status()).isEqualTo("APPROVED_BY_PD");
+        assertThat(h.disetujui()).containsExactly(1L);
+        assertThat(h.dilewati()).extracting(ApprovalHasilDto.Dilewati::id).containsExactly(2L, 3L);
+        verify(jdbc).update(contains("pd = ?"), eq("APPROVED_BY_PD"), eq("PD001"), any(), eq(1L));
+        verifyNoInteractions(whatsAppService);
+    }
+
+    @Test
+    void approvalOlehPpMemberiTahuCaangLewatWhatsApp() {
+        when(cakupanAnggota.dari(any())).thenReturn(PP);
+        when(jdbc.queryForList(anyString(), eq(5L))).thenReturn(List.of(caang(5, "APPROVED_BY_PW")));
+
+        ApprovalHasilDto h = service.setujui(jwt(List.of("caang.update")), List.of(5L));
+
+        assertThat(h.disetujui()).containsExactly(5L);
+        verify(whatsAppService).sendWelcomeNotification(eq("081200000000"), contains("APPROVED"));
+    }
+
+    @Test
+    void approvalDitolakUntukAnggotaBiasaDanTanpaIzin() {
+        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.read")), List.of(1L)))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(e -> assertThat(((BusinessException) e).getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        when(cakupanAnggota.dari(any())).thenReturn(ANGGOTA);
+        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.update")), List.of(1L)))
+                .satisfies(e -> assertThat(kode(e)).isEqualTo("TINGKAT_TIDAK_BERWENANG"));
+        assertThatThrownBy(() -> service.setujui(jwt(List.of("caang.update")), List.of()))
+                .satisfies(e -> assertThat(kode(e)).isEqualTo("ID_KOSONG"));
+    }
+
+    @Test
+    void kelulusanHanyaSetelahDisetujuiPpDanStatusValid() {
+        Jwt j = jwt(List.of("anggota.update_pc"));
+        assertThatThrownBy(() -> service.tetapkanKelulusan(j, 1L, "MUNGKIN"))
+                .satisfies(e -> assertThat(kode(e)).isEqualTo("KELULUSAN_TIDAK_VALID"));
+
+        when(cakupanAnggota.dari(any())).thenReturn(PC);
+        when(jdbc.queryForList(anyString(), eq("PC002"), eq(1L))).thenReturn(List.of(caang(1, "APPROVED_BY_PW")));
+        assertThatThrownBy(() -> service.tetapkanKelulusan(j, 1L, "LULUS"))
+                .satisfies(e -> assertThat(kode(e)).isEqualTo("BELUM_DISETUJUI_PP"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void tidakLulusHanyaMengubahStatusDanMemberiTahu() {
+        when(cakupanAnggota.dari(any())).thenReturn(PC);
+        when(jdbc.queryForList(anyString(), eq("PC002"), eq(1L))).thenReturn(List.of(caang(1, "APPROVED_BY_PP")));
+
+        var h = service.tetapkanKelulusan(jwt(List.of("anggota.update_pc")), 1L, "tidak_lulus");
+
+        assertThat(h.kelulusan()).isEqualTo("TIDAK_LULUS");
+        assertThat(h.npa()).isNull();
+        verify(jdbc).update(contains("TIDAK_LULUS"), any(), eq(1L));
+        verify(whatsAppService).sendWelcomeNotification(eq("081200000000"), contains("TIDAK LULUS"));
+    }
+
+    @Test
+    void lulusDitolakBilaDataTidakMuatDiTabelAnggota() {
+        Map<String, Object> r = caang(1, "APPROVED_BY_PP");
+        r.put("nama_lengkap", "N".repeat(60));
+        r.put("tempat_lahir", "Bandung");
+        r.put("pekerjaan", "Pegawai Badan Usaha Milik Negara");
+        r.put("email", "uji@contoh.id");
+        r.put("alamat", "Jl. Contoh");
+        r.put("status_merital", null);
+        r.put("tanggal_lahir", "0000-00-00");
+        r.put("pc", "PC002");
+        assertThatThrownBy(() -> CaangService.cekSiapJadiAnggota(r))
+                .satisfies(e -> {
+                    assertThat(kode(e)).isEqualTo("DATA_BELUM_LENGKAP");
+                    assertThat(e.getMessage()).contains("Nama maksimal 50", "Pekerjaan maksimal 25",
+                            "Status merital", "Tanggal lahir");
+                });
+    }
+
+    @Test
+    void npaBerikutnyaResetTiapTahunDanMelewatiNpaTerpakai() {
+        String yy = String.format("%02d", Year.now().getValue() % 100);
+        when(jdbc.queryForList(contains("t_temp_last_npa")))
+                .thenReturn(List.of(Map.of("id", 1, "year", "2020", "counter", 57)));
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenAnswer(inv ->
+                (yy + ".0001").equals(inv.getArgument(2)) ? 1 : 0);
+
+        assertThat(service.npaBerikutnya()).isEqualTo(yy + ".0002");
+        verify(jdbc).update(contains("update t_temp_last_npa"), eq(yy + ".0002"), eq(String.valueOf(Year.now().getValue())),
+                eq(yy), eq("0002"), eq(2), eq(1L));
+    }
+}
