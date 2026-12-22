@@ -40,6 +40,11 @@ public final class CakupanResolver {
     private CakupanResolver() {
     }
 
+    /** Apakah tingkat {@code a} lebih luas dari {@code b} (mis. PW lebih luas dari PC). */
+    public static boolean lebihLuas(String a, String b) {
+        return URUTAN.indexOf(a) < URUTAN.indexOf(b);
+    }
+
     public static String tingkat(Collection<String> roles) {
         String hasil = ANGGOTA;
         for (String role : roles) {
@@ -51,7 +56,7 @@ public final class CakupanResolver {
         return hasil;
     }
 
-    static String tingkatRole(String role) {
+    public static String tingkatRole(String role) {
         if (role == null) {
             return ANGGOTA;
         }

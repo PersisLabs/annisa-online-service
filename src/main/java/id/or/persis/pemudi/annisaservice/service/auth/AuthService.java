@@ -121,7 +121,7 @@ public class AuthService {
     LoginResponse profil(Login login) {
         Anggota a = login.getAnggota();
         Set<Role> semuaRole = login.getRoles() == null ? Set.of() : login.getRoles();
-        List<Role> aktif = semuaRole.stream().filter(Role::isStatus).toList();
+        List<Role> aktif = semuaRole.stream().filter(r -> r.isStatus() && !r.isDeleted()).toList();
         List<String> roles = aktif.stream().map(Role::getName).sorted().toList();
         List<String> permissions = aktif.stream()
                 .filter(r -> r.getPermissions() != null)
