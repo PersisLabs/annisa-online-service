@@ -20,6 +20,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -62,6 +64,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .bearerTokenResolver(tokenKecualiPublik())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
                         .authenticationEntryPoint((req, res, ex) -> tulis(res, HttpStatus.UNAUTHORIZED,
                                 "Sesi tidak valid atau sudah berakhir, silakan login kembali."))
@@ -87,6 +90,23 @@ public class SecurityConfig {
      * Klaim "permissions" (modul.aksi) menjadi authority apa adanya dan klaim "roles" menjadi ROLE_&lt;nama&gt;,
      * sehingga endpoint bisa memakai hasAuthority('anggota.read_pw') atau hasRole('superadmin').
      */
+    /**
+     * Endpoint publik tidak membaca token: token kedaluwarsa yang masih tersimpan di browser pengunjung
+     * tidak boleh membuat formulir publik / dropdown wilayah gagal 401.
+     */
+    static BearerTokenResolver tokenKecualiPublik() {
+        DefaultBearerTokenResolver bawaan = new DefaultBearerTokenResolver();
+        return req -> {
+            String path = req.getRequestURI().substring(req.getContextPath().length());
+            boolean dropdown = "GET".equalsIgnoreCase(req.getMethod()) && (path.startsWith("/api/v1/wilayah/")
+                    || path.startsWith("/api/v1/jamiyyah/") || path.startsWith("/api/v1/master/"));
+            if (dropdown || path.startsWith("/api/v1/publik/") || path.equals("/api/v1/auth/login")) {
+                return null;
+            }
+            return bawaan.resolve(req);
+        };
+    }
+
     @Bean
     public Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
         return jwt -> {
