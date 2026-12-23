@@ -209,7 +209,7 @@ public class PendaftaranPkpService {
     }
 
     /** Nama berkas tanpa ekstensi, hanya huruf/angka/-/_ (maks. 80). */
-    static String dasar(String nama) {
+    public static String dasar(String nama) {
         String n = bersih(nama).replace('\\', '/');
         n = n.substring(n.lastIndexOf('/') + 1);
         int titik = n.lastIndexOf('.');
@@ -220,7 +220,7 @@ public class PendaftaranPkpService {
         return n.length() > 80 ? n.substring(0, 80) : n;
     }
 
-    static String ekstensi(String nama) {
+    public static String ekstensi(String nama) {
         String n = bersih(nama);
         int titik = n.lastIndexOf('.');
         return titik < 0 ? "" : n.substring(titik + 1).toLowerCase(Locale.ROOT);
@@ -260,7 +260,7 @@ public class PendaftaranPkpService {
     }
 
     /** rahma.contoh@example.com → ra***@example.com */
-    static String samarkanEmail(String email) {
+    public static String samarkanEmail(String email) {
         int at = email.indexOf('@');
         if (at < 1) {
             return "***";

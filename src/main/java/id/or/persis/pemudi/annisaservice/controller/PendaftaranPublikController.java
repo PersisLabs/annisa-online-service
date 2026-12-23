@@ -6,9 +6,11 @@ import id.or.persis.pemudi.annisaservice.dto.publik.DariPramarufRequest;
 import id.or.persis.pemudi.annisaservice.dto.publik.PendaftaranCalonRequest;
 import id.or.persis.pemudi.annisaservice.dto.publik.PendaftaranHasilDto;
 import id.or.persis.pemudi.annisaservice.dto.publik.PendaftaranPkpRequest;
+import id.or.persis.pemudi.annisaservice.dto.publik.PengajuanPublikRequest;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
 import id.or.persis.pemudi.annisaservice.exception.ResponseBuilder;
+import id.or.persis.pemudi.annisaservice.service.ajuan.PengajuanPublikService;
 import id.or.persis.pemudi.annisaservice.service.caang.JenisCalon;
 import id.or.persis.pemudi.annisaservice.service.caang.PendaftaranCalonService;
 import id.or.persis.pemudi.annisaservice.service.pkp.JenisPkp;
@@ -30,6 +32,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Created by IntelliJ IDEA.
@@ -44,11 +48,12 @@ import java.io.IOException;
 @RestController
 @RequestMapping("/api/v1/publik")
 @RequiredArgsConstructor
-@Tag(name = "Formulir publik", description = "Pendaftaran calon anggota, pra ma'ruf, PKP & TAM tanpa login")
+@Tag(name = "Formulir publik", description = "Pendaftaran calon anggota, pra ma'ruf, PKP, TAM, registrasi & heregistrasi tanpa login")
 public class PendaftaranPublikController {
 
     private final PendaftaranCalonService service;
     private final PendaftaranPkpService pkpService;
+    private final PengajuanPublikService pengajuanService;
 
     @PostMapping("/caang")
     @Operation(summary = "Daftar sebagai calon anggota (caang)")
@@ -105,6 +110,59 @@ public class PendaftaranPublikController {
         PendaftaranPkpRequest req = new PendaftaranPkpRequest(npa, lokasi, tanggal, tanggalSelesai, captcha, situs);
         return dibuat(start, "Pendaftaran TAM diterima.",
                 pkpService.daftar(JenisPkp.PKP2, req, berkas(rekomendasi), berkas(buktiTransfer), ip(http)));
+    }
+
+    @PostMapping(value = "/registrasi", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Registrasi (rekap pembayaran) peserta ma'ruf / pra ma'ruf: daftar peserta Excel & bukti transfer")
+    public ResponseEntity<BaseResponse<PendaftaranHasilDto>> registrasi(@RequestParam(required = false) String jenis,
+                                                                        @RequestParam(required = false) String npa,
+                                                                        @RequestParam(required = false) String nama,
+                                                                        @RequestParam(required = false) String email,
+                                                                        @RequestParam(required = false) String noHp,
+                                                                        @RequestParam(required = false) String tanggalMaruf,
+                                                                        @RequestParam(required = false) Integer jumlah,
+                                                                        @RequestParam(required = false) String captcha,
+                                                                        @RequestParam(required = false) String situs,
+                                                                        @RequestParam(required = false) List<MultipartFile> excel,
+                                                                        @RequestParam(required = false) List<MultipartFile> bukti,
+                                                                        HttpServletRequest http) {
+        long start = System.nanoTime();
+        PengajuanPublikRequest req = new PengajuanPublikRequest(jenis, npa, nama, email, noHp, tanggalMaruf, jumlah, captcha, situs);
+        return dibuat(start, "Registrasi diterima.", pengajuanService.registrasi(req, daftar(excel), daftar(bukti), ip(http)));
+    }
+
+    @PostMapping(value = "/heregistrasi", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Heregistrasi anggota: bukti transfer (wajib) & daftar anggota Excel (kolektif PC)")
+    public ResponseEntity<BaseResponse<PendaftaranHasilDto>> heregistrasi(@RequestParam(required = false) String npa,
+                                                                          @RequestParam(required = false) String nama,
+                                                                          @RequestParam(required = false) String email,
+                                                                          @RequestParam(required = false) String noHp,
+                                                                          @RequestParam(required = false) String captcha,
+                                                                          @RequestParam(required = false) String situs,
+                                                                          @RequestParam(required = false) List<MultipartFile> excel,
+                                                                          @RequestParam(required = false) List<MultipartFile> bukti,
+                                                                          HttpServletRequest http) {
+        long start = System.nanoTime();
+        PengajuanPublikRequest req = new PengajuanPublikRequest(null, npa, nama, email, noHp, null, null, captcha, situs);
+        return dibuat(start, "Heregistrasi diterima.", pengajuanService.heregistrasi(req, daftar(excel), daftar(bukti), ip(http)));
+    }
+
+    private static List<PengajuanPublikService.Berkas> daftar(List<MultipartFile> l) {
+        List<PengajuanPublikService.Berkas> out = new ArrayList<>();
+        if (l == null) {
+            return out;
+        }
+        for (MultipartFile f : l) {
+            if (f == null || f.isEmpty()) {
+                continue;
+            }
+            try {
+                out.add(new PengajuanPublikService.Berkas(f.getOriginalFilename(), f.getBytes()));
+            } catch (IOException e) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "BERKAS_TIDAK_TERBACA", "Berkas tidak dapat dibaca.");
+            }
+        }
+        return out;
     }
 
     private static PendaftaranPkpService.Berkas berkas(MultipartFile f) {
