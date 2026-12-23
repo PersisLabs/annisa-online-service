@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
@@ -118,6 +119,15 @@ public class GlobalException extends ResponseEntityExceptionHandler {
                 errors);
 
         return ResponseEntityBuilder.build(apiError);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex, HttpHeaders headers,
+                                                                          HttpStatusCode status, WebRequest request) {
+        log.warn("Unggahan terlalu besar: {}", ex.getMessage());
+        ApiError err = new ApiError(LocalDateTime.now(), HttpStatus.PAYLOAD_TOO_LARGE, "Payload Too Large", null,
+                Collections.singletonList("Ukuran berkas melebihi batas 10 MB."));
+        return ResponseEntityBuilder.build(err);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

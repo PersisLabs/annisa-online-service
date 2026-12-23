@@ -49,6 +49,27 @@ public final class BerkasS3 {
         }
     }
 
+    public static void simpan(StorageService storage, String kunci, byte[] isi, String tipe) {
+        try {
+            storage.simpan(kunci, isi, tipe);
+        } catch (Exception e) {
+            log.warn("Berkas S3 {} gagal disimpan: {}", kunci, e.getMessage());
+            throw penyimpananGagal();
+        }
+    }
+
+    /** Hapus objek; objek yang memang tidak ada dianggap berhasil. */
+    public static void hapus(StorageService storage, String kunci) {
+        try {
+            storage.deleteFile(kunci);
+        } catch (NoSuchKeyException e) {
+            log.info("Berkas S3 {} sudah tidak ada", kunci);
+        } catch (Exception e) {
+            log.warn("Berkas S3 {} gagal dihapus: {}", kunci, e.getMessage());
+            throw penyimpananGagal();
+        }
+    }
+
     public static BusinessException tidakAda() {
         return new BusinessException(HttpStatus.NOT_FOUND, "BERKAS_TIDAK_ADA", "Berkas tidak ditemukan di penyimpanan.");
     }

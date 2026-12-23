@@ -32,8 +32,8 @@ spring:
     multipart:
       enabled: true
       file-size-threshold: 2MB
-      max-file-size: 5MB
-      max-request-size: 10MB
+      max-file-size: 10MB
+      max-request-size: 12MB
   docker:
     compose:
       enabled: false
@@ -109,6 +109,8 @@ springdoc:
   api-docs:
     path: /v3/api-docs
 aws:
+  # Kosong = AWS S3; isi untuk S3-kompatibel (mis. MinIO lokal saat uji).
+  endpoint: ${AWS_ENDPOINT:}
   region: ${AWS_DEFAULT_REGION:ap-southeast-1}
   access-key: ${AWS_ACCESS_KEY_ID:}
   access-secret: ${AWS_SECRET_ACCESS_KEY:}

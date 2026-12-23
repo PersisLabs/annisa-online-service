@@ -90,6 +90,13 @@ public class StorageService {
         return convertedFile;
     }
 
+    /** Simpan isi apa adanya (tanpa validasi tipe gambar) ke kunci tertentu. */
+    public void simpan(String kunci, byte[] isi, String tipe) {
+        ensureS3ClientAvailable();
+        s3Client.putObject(PutObjectRequest.builder().bucket(bucketName).key(kunci).contentType(tipe).build(),
+                RequestBody.fromBytes(isi));
+    }
+
     public byte[] downloadFile(String fileName) {
         ensureS3ClientAvailable();
         byte[] content = null;

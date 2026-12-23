@@ -31,6 +31,10 @@ public class AwsConfig {
     @Value("${cloud.aws.region.static:${aws.region:ap-southeast-1}}")
     private String region;
 
+    /** Opsional: endpoint S3-kompatibel (mis. MinIO lokal untuk uji), memakai path-style. */
+    @Value("${aws.endpoint:}")
+    private String endpoint;
+
     /**
      * Dibuat hanya bila kredensial terisi. Dulu memakai {@code @ConditionalOnProperty} dengan dua nama
      * (cloud.aws.access-key & aws.access-key) yang mensyaratkan keduanya ada, padahal cloud.aws.access-key
@@ -47,10 +51,13 @@ public class AwsConfig {
 
         AwsBasicCredentials awsCredentials = AwsBasicCredentials.create(accessKey, secretKey);
 
-        return S3Client.builder()
+        var builder = S3Client.builder()
                 .region(Region.of(region))
-                .credentialsProvider(StaticCredentialsProvider.create(awsCredentials))
-                .build();
+                .credentialsProvider(StaticCredentialsProvider.create(awsCredentials));
+        if (StringUtils.hasText(endpoint)) {
+            builder.endpointOverride(java.net.URI.create(endpoint.trim())).forcePathStyle(true);
+        }
+        return builder.build();
     }
 
     static class AdaKredensialAws implements Condition {
