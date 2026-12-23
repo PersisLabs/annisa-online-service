@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Formulir publik caang / pra ma'ruf. diri memakai bentuk yang sama dengan ubah data caang; foto berupa data URL
- * (data:image/jpeg;base64,...). captcha = token reCAPTCHA v2; situs = honeypot (harus kosong).
+ * (data:image/jpeg;base64,...). captcha = token reCAPTCHA v3; situs = honeypot (harus kosong).
  */
 public record PendaftaranCalonRequest(CaangRequest diri, String foto, List<Keluarga> keluarga, List<Pendidikan> pendidikan,
                                       List<Organisasi> organisasi, String captcha, String situs) {

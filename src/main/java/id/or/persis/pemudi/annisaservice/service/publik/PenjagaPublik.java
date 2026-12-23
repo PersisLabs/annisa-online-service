@@ -32,8 +32,8 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 
 /**
- * Pelindung endpoint publik: honeypot, batas permintaan per IP (jendela geser di memori), dan reCAPTCHA v2.
- * reCAPTCHA nonaktif bila secret kosong (mis. uji lokal).
+ * Pelindung endpoint publik: honeypot, batas permintaan per IP (jendela geser di memori), dan reCAPTCHA v3
+ * (skor minimal seperti aplikasi lama, 0,5). reCAPTCHA nonaktif bila secret kosong (mis. uji lokal).
  */
 @Slf4j
 @Component
@@ -44,16 +44,19 @@ public class PenjagaPublik {
     private final String secret;
     private final int batasKirim;
     private final int batasCek;
+    private final double skorMinimal;
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final Map<String, Deque<Long>> catatan = new ConcurrentHashMap<>();
 
     public PenjagaPublik(@Value("${annisa.recaptcha.secret:}") String secret,
                          @Value("${annisa.publik.batas-kirim:10}") int batasKirim,
-                         @Value("${annisa.publik.batas-cek:30}") int batasCek) {
+                         @Value("${annisa.publik.batas-cek:30}") int batasCek,
+                         @Value("${annisa.recaptcha.skor-minimal:0.5}") double skorMinimal) {
         this.secret = secret == null ? "" : secret.trim();
         this.batasKirim = batasKirim;
         this.batasCek = batasCek;
+        this.skorMinimal = skorMinimal;
         if (this.secret.isEmpty()) {
             log.warn("RECAPTCHA_SECRET kosong: verifikasi reCAPTCHA formulir publik dinonaktifkan");
         }
@@ -97,7 +100,7 @@ public class PenjagaPublik {
             return;
         }
         if (token == null || token.isBlank()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "CAPTCHA_WAJIB", "Centang \"Saya bukan robot\" terlebih dahulu.");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "CAPTCHA_WAJIB", "Verifikasi keamanan belum selesai. Muat ulang halaman lalu kirim lagi.");
         }
         try {
             String body = "secret=" + URLEncoder.encode(secret, StandardCharsets.UTF_8) + "&response="
@@ -106,10 +109,11 @@ public class PenjagaPublik {
                     .timeout(Duration.ofSeconds(10)).header("Content-Type", "application/x-www-form-urlencoded")
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
             JsonNode n = json.readTree(r.body());
-            if (!n.path("success").asBoolean(false)) {
-                log.info("reCAPTCHA ditolak dari {}: {}", ip, n.path("error-codes"));
+            double skor = n.path("score").asDouble(0);
+            if (!n.path("success").asBoolean(false) || skor < skorMinimal) {
+                log.info("reCAPTCHA ditolak dari {}: skor {} galat {}", ip, skor, n.path("error-codes"));
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "CAPTCHA_GAGAL",
-                        "Verifikasi \"Saya bukan robot\" gagal atau kedaluwarsa. Silakan ulangi.");
+                        "Verifikasi keamanan gagal atau kedaluwarsa. Muat ulang halaman lalu kirim lagi.");
             }
         } catch (BusinessException e) {
             throw e;

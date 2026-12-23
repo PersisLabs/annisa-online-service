@@ -21,13 +21,13 @@ class PenjagaPublikTest {
 
     @Test
     void honeypotTerisiDitolak() {
-        PenjagaPublik p = new PenjagaPublik("", 10, 10);
+        PenjagaPublik p = new PenjagaPublik("", 10, 10, 0.5);
         assertThatThrownBy(() -> p.periksaKirim("1.1.1.1", null, "http://spam")).hasMessageContaining("ditolak");
     }
 
     @Test
     void batasPerIpBerlakuTerpisah() {
-        PenjagaPublik p = new PenjagaPublik("", 2, 10);
+        PenjagaPublik p = new PenjagaPublik("", 2, 10, 0.5);
         p.periksaKirim("1.1.1.1", null, null);
         p.periksaKirim("1.1.1.1", null, null);
         assertThatThrownBy(() -> p.periksaKirim("1.1.1.1", null, null))
@@ -38,7 +38,7 @@ class PenjagaPublikTest {
 
     @Test
     void captchaWajibBilaSecretDiisi() {
-        PenjagaPublik p = new PenjagaPublik("rahasia-uji", 10, 10);
-        assertThatThrownBy(() -> p.periksaKirim("1.1.1.1", " ", null)).hasMessageContaining("bukan robot");
+        PenjagaPublik p = new PenjagaPublik("rahasia-uji", 10, 10, 0.5);
+        assertThatThrownBy(() -> p.periksaKirim("1.1.1.1", " ", null)).hasMessageContaining("Verifikasi keamanan");
     }
 }

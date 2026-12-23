@@ -121,8 +121,9 @@ annisa:
   # Alamat web untuk teks notifikasi.
   web-url: ${ANNISA_WEB_URL:https://annisaonline.id}
   recaptcha:
-    # Secret reCAPTCHA v2 formulir publik; kosong = verifikasi dinonaktifkan.
+    # Secret reCAPTCHA v3 formulir publik; kosong = verifikasi dinonaktifkan.
     secret: ${RECAPTCHA_SECRET:}
+    skor-minimal: ${RECAPTCHA_SKOR_MINIMAL:0.5}
   publik:
     # Batas per IP per 15 menit.
     batas-kirim: ${PUBLIK_BATAS_KIRIM:10}
