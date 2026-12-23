@@ -9,6 +9,8 @@ import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
 import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
 import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.caang.CaangService;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import id.or.persis.pemudi.annisaservice.util.Akses;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +58,7 @@ public class PkpService {
     private final JdbcTemplate jdbc;
     private final CakupanAnggota cakupanAnggota;
     private final StorageService storage;
+    private final EsyahadahService esyahadahService;
 
     static String sqlPilih(JenisPkp j) {
         String nilai = j.kolomNilai.values().stream().map(k -> "p." + k).collect(Collectors.joining(", "));
@@ -99,6 +102,8 @@ public class PkpService {
             jdbc.update("update " + j.tabel + " set " + kolom.keySet().stream().map(k -> k + " = ?").collect(Collectors.joining(", "))
                     + " where id = ? and deleted_at is null", isi.toArray());
             log.info("{} {} diubah oleh {}", j.label, id, jwt.getSubject());
+            // Nilai dilengkapi setelah disetujui PP → terbitkan e-Syahadah PKP (sekali).
+            terbitkanSyahadah(j, baris(j, c, id));
         }
         return detail(jwt, j, id);
     }
@@ -141,6 +146,9 @@ public class PkpService {
             }
             jdbc.update("update " + j.tabel + " set status = ?, updated_at = ? where id = ?", target, now, id);
             ok.add(id);
+            Map<String, Object> baru = new java.util.HashMap<>(r.getFirst());
+            baru.put("status", target);
+            terbitkanSyahadah(j, baru);
         }
         log.info("{} {} disetujui {} oleh {}", j.label, ok, target, jwt.getSubject());
         return new ApprovalHasilDto(target, ok, lewat);
@@ -164,7 +172,24 @@ public class PkpService {
     // ------------------------------------------------------------------ bantuan
 
     /** A=4, B=3, C=2, D=1; lulus bila rata-rata ≥ 2 dan tanpa D. BELUM bila ada nilai kosong/tidak dikenal. */
-    static String kelulusan(List<String> nilai) {
+    /**
+     * e-Syahadah PKP (bukan TAM) terbit sekali saat peserta berstatus disetujui PP dan nilainya lengkap; email
+     * berlampiran PDF + WhatsApp hasil (lulus / belum lulus) dikirim setelah commit.
+     */
+    private void terbitkanSyahadah(JenisPkp j, Map<String, Object> r) {
+        if (j.tam || !"APPROVED_BY_PP".equals(teks(r.get("status")))) {
+            return;
+        }
+        List<String> nilai = j.kolomNilai.values().stream().map(k -> teks(r.get(k))).toList();
+        String ref = String.valueOf(id(r));
+        if ("BELUM".equals(kelulusan(nilai)) || esyahadahService.sudahTerbit(JenisSyahadah.PKP1, ref)) {
+            return;
+        }
+        long sid = esyahadahService.terbitkan(JenisSyahadah.PKP1, ref, null, null);
+        esyahadahService.kirimSetelahCommit(JenisSyahadah.PKP1, sid, true);
+    }
+
+    public static String kelulusan(List<String> nilai) {
         if (nilai.isEmpty() || nilai.stream().anyMatch(n -> n == null || !NILAI.contains(n))) {
             return "BELUM";
         }

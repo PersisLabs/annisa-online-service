@@ -5,6 +5,8 @@ import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
 import id.or.persis.pemudi.annisaservice.dto.caang.ApprovalHasilDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
 import id.or.persis.pemudi.annisaservice.service.whatsapp.WhatsAppService;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +59,8 @@ class CaangServiceTest {
     WhatsAppConfig whatsAppConfig;
     @Mock
     MailService mailService;
+    @Mock
+    EsyahadahService esyahadahService;
 
     private CaangService service;
 
@@ -67,7 +71,7 @@ class CaangServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CaangService(jdbc, cakupanAnggota, whatsAppService, whatsAppConfig, mailService);
+        service = new CaangService(jdbc, cakupanAnggota, whatsAppService, whatsAppConfig, mailService, esyahadahService);
     }
 
     private static Jwt jwt(List<String> permissions) {
@@ -133,12 +137,18 @@ class CaangServiceTest {
                 .satisfies(e -> assertThat(((BusinessException) e).getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
 
         when(cakupanAnggota.dari(any())).thenReturn(PP);
-        when(jdbc.queryForList(contains("from t_muhadloroh c"), eq(5L))).thenReturn(List.of(caang(5, "INIT")));
+        Map<String, Object> m = caang(5, "INIT");
+        m.put("tempat_maruf", "Aula Contoh");
+        m.put("maruf_mulai", "2026-12-06 00:00:00");
+        when(jdbc.queryForList(contains("from t_muhadloroh c"), eq(5L))).thenReturn(List.of(m));
+        when(esyahadahService.terbitkan(JenisSyahadah.PRAMARUF, "5", "Aula Contoh", java.time.LocalDate.of(2026, 12, 6))).thenReturn(77L);
 
         ApprovalHasilDto h = service.setujui(jwt(List.of("muhadloroh.update")), JenisCalon.MUHADLOROH, List.of(5L));
 
         assertThat(h.disetujui()).containsExactly(5L);
         verify(jdbc).update(contains("update t_muhadloroh set status = ?"), eq("APPROVED_BY_PP"), any(), eq(5L));
+        // Notifikasi muhadloroh dikirim bersama e-Syahadah pra ma'ruf, bukan pesan approval caang.
+        verify(esyahadahService).kirimSetelahCommit(JenisSyahadah.PRAMARUF, 77L, true);
         verifyNoInteractions(whatsAppService);
     }
 

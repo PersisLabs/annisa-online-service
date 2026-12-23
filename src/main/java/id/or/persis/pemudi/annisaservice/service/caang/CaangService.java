@@ -9,6 +9,8 @@ import id.or.persis.pemudi.annisaservice.dto.caang.KelulusanHasilDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
 import id.or.persis.pemudi.annisaservice.service.auth.CakupanResolver;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
 import id.or.persis.pemudi.annisaservice.service.whatsapp.WhatsAppService;
 import id.or.persis.pemudi.annisaservice.util.Akses;
@@ -103,6 +105,7 @@ public class CaangService {
     private final WhatsAppService whatsAppService;
     private final WhatsAppConfig whatsAppConfig;
     private final MailService mailService;
+    private final EsyahadahService esyahadahService;
 
     // ------------------------------------------------------------------ baca
 
@@ -201,9 +204,13 @@ public class CaangService {
             }
             if (kolomUnit == null) {
                 jdbc.update("update " + j.tabel + " set status = ?, last_updated = ? where " + j.kolomId + " = ?", target, now, id);
-                // Muhadloroh diberi tahu bersama e-Syahadah (Modul 8d), bukan di sini.
                 if (j.adaKelulusan) {
                     diberitahu.add(r.getFirst());
+                } else {
+                    // Muhadloroh disetujui PP: terbit e-Syahadah pra ma'ruf (email berlampiran PDF + WhatsApp).
+                    long sid = esyahadahService.terbitkan(JenisSyahadah.PRAMARUF, String.valueOf(id),
+                            teks(r.getFirst().get("tempat_maruf")), EsyahadahService.tanggalDb(r.getFirst().get("maruf_mulai")));
+                    esyahadahService.kirimSetelahCommit(JenisSyahadah.PRAMARUF, sid, true);
                 }
             } else {
                 jdbc.update("update " + j.tabel + " set status = ?, " + kolomUnit + " = ?, last_updated = ? where " + j.kolomId + " = ?",
@@ -257,6 +264,10 @@ public class CaangService {
         String pd = teks(unit.get("nama_pd"));
         String pc = teks(unit.get("nama_pc"));
         setelahCommit(() -> sambut(nama, npa, telp, email, pw, pd, pc));
+        // e-Syahadah ma'ruf: dikirim lewat email (WhatsApp sambutan sudah dikirim di atas).
+        long sid = esyahadahService.terbitkan(JenisSyahadah.MARUF, idAnggota, teks(r.get("tempat_maruf")),
+                EsyahadahService.tanggalDb(r.get("maruf_mulai")));
+        esyahadahService.kirimSetelahCommit(JenisSyahadah.MARUF, sid, false);
         return new KelulusanHasilDto(id, s, npa, idAnggota);
     }
 

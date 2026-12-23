@@ -7,6 +7,8 @@ import id.or.persis.pemudi.annisaservice.dto.pkp.PkpRequest;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
 import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
+import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,6 +52,8 @@ class PkpServiceTest {
     CakupanAnggota cakupanAnggota;
     @Mock
     StorageService storage;
+    @Mock
+    EsyahadahService esyahadahService;
 
     private PkpService service;
 
@@ -59,7 +63,7 @@ class PkpServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PkpService(jdbc, cakupanAnggota, storage);
+        service = new PkpService(jdbc, cakupanAnggota, storage, esyahadahService);
     }
 
     private static Jwt jwt(String... permissions) {
@@ -146,6 +150,41 @@ class PkpServiceTest {
         assertThat(h.disetujui()).containsExactly(1L);
         assertThat(h.dilewati()).extracting(ApprovalHasilDto.Dilewati::id).containsExactly(2L, 3L);
         verify(jdbc).update(contains("update t_pkp2 set status = ?"), eq("APPROVED_BY_PD"), any(), eq(1L));
+    }
+
+    @Test
+    void approvalPpPkpDenganNilaiLengkapMenerbitkanEsyahadahSekali() {
+        when(cakupanAnggota.dari(any())).thenReturn(PP);
+        Map<String, Object> lengkap = peserta(1, "APPROVED_BY_PW");
+        lengkap.putAll(Map.of("kepemimpinan", "A", "manajemen_organisasi", "B", "teknik_menyelesaikan_masalah", "D"));
+        Map<String, Object> kurang = peserta(2, "INIT");
+        kurang.put("kepemimpinan", "A");
+        Map<String, Object> sudah = peserta(3, "APPROVED_BY_PD");
+        sudah.putAll(Map.of("kepemimpinan", "A", "manajemen_organisasi", "A", "teknik_menyelesaikan_masalah", "A"));
+        when(jdbc.queryForList(contains("from t_pkp1 p"), eq(1L))).thenReturn(List.of(lengkap));
+        when(jdbc.queryForList(contains("from t_pkp1 p"), eq(2L))).thenReturn(List.of(kurang));
+        when(jdbc.queryForList(contains("from t_pkp1 p"), eq(3L))).thenReturn(List.of(sudah));
+        when(esyahadahService.sudahTerbit(JenisSyahadah.PKP1, "1")).thenReturn(false);
+        when(esyahadahService.sudahTerbit(JenisSyahadah.PKP1, "3")).thenReturn(true);
+        when(esyahadahService.terbitkan(JenisSyahadah.PKP1, "1", null, null)).thenReturn(50L);
+
+        ApprovalHasilDto h = service.setujui(jwt("pkp1.approve"), JenisPkp.PKP1, List.of(1L, 2L, 3L));
+
+        assertThat(h.disetujui()).containsExactly(1L, 2L, 3L);
+        // Nilai D (tidak lulus) tetap terbit dan dikirim; nilai belum lengkap & sudah terbit tidak.
+        verify(esyahadahService).kirimSetelahCommit(JenisSyahadah.PKP1, 50L, true);
+        verify(esyahadahService, never()).terbitkan(eq(JenisSyahadah.PKP1), eq("2"), any(), any());
+        verify(esyahadahService, never()).terbitkan(eq(JenisSyahadah.PKP1), eq("3"), any(), any());
+    }
+
+    @Test
+    void approvalTamTidakMenerbitkanEsyahadah() {
+        when(cakupanAnggota.dari(any())).thenReturn(PP);
+        when(jdbc.queryForList(contains("from t_pkp2 p"), eq(1L))).thenReturn(List.of(peserta(1, "INIT")));
+
+        service.setujui(jwt("pkp2.approve"), JenisPkp.PKP2, List.of(1L));
+
+        org.mockito.Mockito.verifyNoInteractions(esyahadahService);
     }
 
     @Test

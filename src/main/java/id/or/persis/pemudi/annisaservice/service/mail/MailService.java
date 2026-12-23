@@ -58,6 +58,27 @@ public class MailService {
      * @param subject     email subject
      * @param htmlContent HTML content
      */
+    /** Email HTML dengan satu lampiran (mis. PDF e-Syahadah). Melempar RuntimeException bila gagal. */
+    public void sendHtmlEmailWithAttachment(String to, String subject, String htmlContent, String fileName,
+                                            byte[] attachment, String contentType) {
+        try {
+            MimeMessage message = javaMailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(mailConfig.getFrom(), "CS Annisa Online");
+            helper.setTo(to);
+            helper.setSubject(subject);
+            helper.setText(htmlContent, true);
+            helper.addAttachment(fileName, new org.springframework.core.io.ByteArrayResource(attachment), contentType);
+
+            javaMailSender.send(message);
+            log.info("HTML email with attachment {} sent successfully to: {}", fileName, to);
+        } catch (Exception e) {
+            log.error("Failed to send HTML email with attachment to: {}. Error: {}", to, e.getMessage(), e);
+            throw new RuntimeException("Failed to send email", e);
+        }
+    }
+
     public void sendHtmlEmail(String to, String subject, String htmlContent) {
         try {
             MimeMessage message = javaMailSender.createMimeMessage();

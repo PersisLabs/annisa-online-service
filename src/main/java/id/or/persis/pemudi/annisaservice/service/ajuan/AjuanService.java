@@ -276,7 +276,8 @@ public class AjuanService {
         }
     }
 
-    private static String bingkai(String isi) {
+    /** Bingkai HTML email PP (dipakai juga oleh e-Syahadah). */
+    public static String bingkai(String isi) {
         return """
                 <!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"></head>
                 <body style="margin:0;padding:24px;font-family:'Segoe UI',Tahoma,sans-serif;background:#f5f5f5;color:#333">
