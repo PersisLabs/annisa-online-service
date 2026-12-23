@@ -61,7 +61,7 @@ public class CaangService {
     /** Kelulusan memakai izin ubah anggota (anggota.update_all/pw/pd/pc), seperti aplikasi lama. */
     static final String IZIN_KELULUSAN = "anggota.update_";
 
-    static final List<String> STATUS = List.of("INIT", "APPROVED_BY_PC", "APPROVED_BY_PD", "APPROVED_BY_PW", "APPROVED_BY_PP");
+    public static final List<String> STATUS = List.of("INIT", "APPROVED_BY_PC", "APPROVED_BY_PD", "APPROVED_BY_PW", "APPROVED_BY_PP");
     static final List<String> GOL_DARAH = List.of("A", "B", "AB", "O", "-");
     static final String FOTO_DEFAULT = "default.png";
 
@@ -540,7 +540,7 @@ public class CaangService {
 
     // ------------------------------------------------------------------ cakupan
 
-    static int levelUser(CakupanWilayah c) {
+    public static int levelUser(CakupanWilayah c) {
         String t = c == null || c.getTingkat() == null ? CakupanResolver.ANGGOTA : c.getTingkat();
         return switch (t) {
             case CakupanResolver.PP -> 0;
@@ -552,7 +552,7 @@ public class CaangService {
     }
 
     /** Filter t_caang (alias {@code c}). PW/PD mencakup PC di bawahnya menurut master, atau caang bertanda PW/PD-nya. */
-    static String cakupanSql(CakupanWilayah c, List<Object> isi) {
+    public static String cakupanSql(CakupanWilayah c, List<Object> isi) {
         return switch (levelUser(c)) {
             case 0 -> "";
             case 1 -> {

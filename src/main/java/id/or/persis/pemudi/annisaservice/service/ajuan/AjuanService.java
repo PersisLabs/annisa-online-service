@@ -4,6 +4,7 @@ import id.or.persis.pemudi.annisaservice.dto.ajuan.AjuanDto;
 import id.or.persis.pemudi.annisaservice.dto.ajuan.SetujuiAjuanDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
 import id.or.persis.pemudi.annisaservice.util.Akses;
 import lombok.RequiredArgsConstructor;
@@ -15,8 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -242,29 +241,7 @@ public class AjuanService {
     }
 
     private byte[] ambil(String kunci) {
-        try {
-            byte[] isi = storage.downloadFile(kunci);
-            if (isi == null) {
-                throw tidakAda();
-            }
-            return isi;
-        } catch (BusinessException e) {
-            throw e;
-        } catch (S3Exception e) {
-            log.warn("Berkas S3 {} gagal diambil (HTTP {}): {}", kunci, e.statusCode(), e.getMessage());
-            if (e instanceof NoSuchKeyException || e.statusCode() == 404) {
-                throw tidakAda();
-            }
-            throw penyimpananGagal();
-        } catch (Exception e) {
-            log.warn("Berkas S3 {} gagal diambil: {}", kunci, e.getMessage());
-            throw penyimpananGagal();
-        }
-    }
-
-    private static BusinessException penyimpananGagal() {
-        return new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "PENYIMPANAN_TIDAK_TERSEDIA",
-                "Penyimpanan berkas sedang tidak dapat diakses. Hubungi admin sistem.");
+        return BerkasS3.ambil(storage, kunci);
     }
 
     private void kirim(String email, String subjek, String html) {
@@ -279,27 +256,11 @@ public class AjuanService {
     }
 
     static String tipeKonten(String nama) {
-        String n = nama == null ? "" : nama.toLowerCase();
-        if (n.endsWith(".xlsx")) {
-            return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-        }
-        if (n.endsWith(".xls")) {
-            return "application/vnd.ms-excel";
-        }
-        if (n.endsWith(".png")) {
-            return "image/png";
-        }
-        if (n.endsWith(".jpg") || n.endsWith(".jpeg")) {
-            return "image/jpeg";
-        }
-        if (n.endsWith(".pdf")) {
-            return "application/pdf";
-        }
-        return "application/octet-stream";
+        return BerkasS3.tipeKonten(nama);
     }
 
     private static BusinessException tidakAda() {
-        return new BusinessException(HttpStatus.NOT_FOUND, "BERKAS_TIDAK_ADA", "Berkas tidak ditemukan di penyimpanan.");
+        return BerkasS3.tidakAda();
     }
 
     private static void setelahCommit(Runnable r) {
