@@ -410,7 +410,7 @@ public class CaangService {
     // ------------------------------------------------------------------ validasi ubah
 
     /** Validasi permintaan ubah; PD & PW diturunkan dari PC di master bila tersedia. */
-    Map<String, Object> siapkan(JenisCalon j, CaangRequest req, long id) {
+    public Map<String, Object> siapkan(JenisCalon j, CaangRequest req, long id) {
         List<String> galat = new ArrayList<>();
         Map<String, Object> k = new LinkedHashMap<>();
         k.put("nama_lengkap", wajib(galat, req.nama(), "Nama", 50));

@@ -57,6 +57,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/login").permitAll()
                         // Master wilayah & PW/PD/PC dibaca publik untuk dropdown formulir pendaftaran.
                         .requestMatchers(HttpMethod.GET, "/api/v1/wilayah/**", "/api/v1/jamiyyah/**", "/api/v1/master/**").permitAll()
+                        // Formulir publik (pendaftaran caang & pra ma'ruf); dilindungi reCAPTCHA, honeypot & batas per IP.
+                        .requestMatchers("/api/v1/publik/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

@@ -117,3 +117,13 @@ aws:
 jwt:
   # Wajib dari environment (minimal 32 karakter); jangan pernah menaruh nilai asli di repo.
   secret: ${JWT_SECRET}
+annisa:
+  # Alamat web untuk teks notifikasi.
+  web-url: ${ANNISA_WEB_URL:https://annisaonline.id}
+  recaptcha:
+    # Secret reCAPTCHA v2 formulir publik; kosong = verifikasi dinonaktifkan.
+    secret: ${RECAPTCHA_SECRET:}
+  publik:
+    # Batas per IP per 15 menit.
+    batas-kirim: ${PUBLIK_BATAS_KIRIM:10}
+    batas-cek: ${PUBLIK_BATAS_CEK:30}
