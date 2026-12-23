@@ -1,25 +1,35 @@
 package id.or.persis.pemudi.annisaservice.controller;
 
+import id.or.persis.pemudi.annisaservice.dto.publik.CekAnggotaDto;
 import id.or.persis.pemudi.annisaservice.dto.publik.CekPramarufDto;
 import id.or.persis.pemudi.annisaservice.dto.publik.DariPramarufRequest;
 import id.or.persis.pemudi.annisaservice.dto.publik.PendaftaranCalonRequest;
 import id.or.persis.pemudi.annisaservice.dto.publik.PendaftaranHasilDto;
+import id.or.persis.pemudi.annisaservice.dto.publik.PendaftaranPkpRequest;
+import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
 import id.or.persis.pemudi.annisaservice.exception.ResponseBuilder;
 import id.or.persis.pemudi.annisaservice.service.caang.JenisCalon;
 import id.or.persis.pemudi.annisaservice.service.caang.PendaftaranCalonService;
+import id.or.persis.pemudi.annisaservice.service.pkp.JenisPkp;
+import id.or.persis.pemudi.annisaservice.service.pkp.PendaftaranPkpService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 /**
  * Created by IntelliJ IDEA.
@@ -34,10 +44,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/publik")
 @RequiredArgsConstructor
-@Tag(name = "Formulir publik", description = "Pendaftaran calon anggota & pra ma'ruf tanpa login")
+@Tag(name = "Formulir publik", description = "Pendaftaran calon anggota, pra ma'ruf, PKP & TAM tanpa login")
 public class PendaftaranPublikController {
 
     private final PendaftaranCalonService service;
+    private final PendaftaranPkpService pkpService;
 
     @PostMapping("/caang")
     @Operation(summary = "Daftar sebagai calon anggota (caang)")
@@ -65,6 +76,46 @@ public class PendaftaranPublikController {
     public ResponseEntity<BaseResponse<PendaftaranHasilDto>> dariPramaruf(@RequestBody DariPramarufRequest req, HttpServletRequest http) {
         long start = System.nanoTime();
         return dibuat(start, "Pendaftaran calon anggota diterima.", service.dariPramaruf(req, ip(http)));
+    }
+
+    @GetMapping("/anggota/{npa}")
+    @Operation(summary = "Cek NPA anggota aktif sebelum mendaftar PKP/TAM (nama, PC, HP tersamar)")
+    public ResponseEntity<BaseResponse<CekAnggotaDto>> cekAnggota(@PathVariable String npa, HttpServletRequest http) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(ResponseBuilder.buildResponse(HttpStatus.OK, lama(start), "Success", pkpService.cekAnggota(npa, ip(http))));
+    }
+
+    @PostMapping("/pkp1")
+    @Operation(summary = "Daftar sebagai peserta PKP")
+    public ResponseEntity<BaseResponse<PendaftaranHasilDto>> pkp(@RequestBody PendaftaranPkpRequest req, HttpServletRequest http) {
+        long start = System.nanoTime();
+        return dibuat(start, "Pendaftaran PKP diterima.", pkpService.daftar(JenisPkp.PKP1, req, null, null, ip(http)));
+    }
+
+    @PostMapping(value = "/pkp2", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Daftar sebagai peserta TAM (surat rekomendasi & bukti transfer, maks. 5 MB)")
+    public ResponseEntity<BaseResponse<PendaftaranHasilDto>> tam(@RequestParam String npa, @RequestParam String lokasi,
+                                                                 @RequestParam String tanggal, @RequestParam String tanggalSelesai,
+                                                                 @RequestParam(required = false) String captcha,
+                                                                 @RequestParam(required = false) String situs,
+                                                                 @RequestParam(required = false) MultipartFile rekomendasi,
+                                                                 @RequestParam(required = false) MultipartFile buktiTransfer,
+                                                                 HttpServletRequest http) {
+        long start = System.nanoTime();
+        PendaftaranPkpRequest req = new PendaftaranPkpRequest(npa, lokasi, tanggal, tanggalSelesai, captcha, situs);
+        return dibuat(start, "Pendaftaran TAM diterima.",
+                pkpService.daftar(JenisPkp.PKP2, req, berkas(rekomendasi), berkas(buktiTransfer), ip(http)));
+    }
+
+    private static PendaftaranPkpService.Berkas berkas(MultipartFile f) {
+        if (f == null || f.isEmpty()) {
+            return null;
+        }
+        try {
+            return new PendaftaranPkpService.Berkas(f.getOriginalFilename(), f.getBytes());
+        } catch (IOException e) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "BERKAS_TIDAK_TERBACA", "Berkas tidak dapat dibaca.");
+        }
     }
 
     private static ResponseEntity<BaseResponse<PendaftaranHasilDto>> dibuat(long start, String pesan, PendaftaranHasilDto d) {
