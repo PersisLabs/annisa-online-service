@@ -128,6 +128,12 @@ class PkpServiceTest {
     }
 
     @Test
+    void tanggalDisimpanSebagaiTeksTanpaGeserZonaWaktu() {
+        Map<String, Object> k = service.siapkan(JenisPkp.PKP2, new PkpRequest(null, "2026-12-05", "2026-12-08T00:00:00", null));
+        assertThat(k).containsEntry("tanggal_pkp", "2026-12-05").containsEntry("tanggal_pkp_end", "2026-12-08");
+    }
+
+    @Test
     void approvalPdMelewatiYangSudahLebihTinggi() {
         when(cakupanAnggota.dari(any())).thenReturn(PD);
         when(jdbc.queryForList(contains("from t_pkp2 p"), eq("PD001"), eq("PD001"), eq(1L))).thenReturn(List.of(peserta(1, "INIT")));

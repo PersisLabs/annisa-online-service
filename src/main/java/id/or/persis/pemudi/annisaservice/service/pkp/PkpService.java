@@ -192,12 +192,13 @@ public class PkpService {
         }
         LocalDate mulai = tanggal(req.tanggal(), "Tanggal", galat);
         if (mulai != null) {
-            k.put("tanggal_pkp", Timestamp.valueOf(mulai.atStartOfDay()));
+            // Teks yyyy-MM-dd: MySQL menyimpannya 00:00:00 tanpa konversi zona waktu JVM ↔ koneksi.
+            k.put("tanggal_pkp", mulai.toString());
         }
         if (j.tam) {
             LocalDate selesai = tanggal(req.tanggalSelesai(), "Tanggal selesai", galat);
             if (selesai != null) {
-                k.put("tanggal_pkp_end", Timestamp.valueOf(selesai.atStartOfDay()));
+                k.put("tanggal_pkp_end", selesai.toString());
                 if (mulai != null && selesai.isBefore(mulai)) {
                     galat.add("Tanggal selesai tidak boleh sebelum tanggal mulai.");
                 }
