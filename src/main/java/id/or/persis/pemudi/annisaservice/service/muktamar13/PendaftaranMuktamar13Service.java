@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  * Time: 07.50
  */
 
-/** Pendaftaran publik penggembira & tamu undangan Muktamar XIII serta e-tiketnya (port Muktamar13Penggembira/Undangan/TiketController). */
+/** Pendaftaran publik penggembira & tamu undangan Muktamar XIII serta e-tiket semua kelompok (port Muktamar13Penggembira/Undangan/TiketController). */
 @Slf4j
 @Service
 @Transactional
@@ -44,8 +44,8 @@ public class PendaftaranMuktamar13Service {
     public static final String SIMPATISAN = "SIMPATISAN";
     public static final String OTONOM = "OTONOM";
     public static final String UMUM = "UMUM";
-    private static final Pattern HP = Pattern.compile("^\\+?[0-9][0-9\\s\\-]{8,18}$");
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    static final Pattern HP = Pattern.compile("^\\+?[0-9][0-9\\s\\-]{8,18}$");
+    static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final JdbcTemplate jdbc;
     private final PenjagaPublik penjaga;
@@ -255,11 +255,23 @@ public class PendaftaranMuktamar13Service {
             case TiketMuktamar13.PENGGEMBIRA -> jdbc.query("select * from " + PENGGEMBIRA + " where kode_tiket = ?", (rs, i) -> new Muktamar13Dto.Tiket(
                     k, "penggembira", ANGGOTA.equals(rs.getString("kategori")) ? "Anggota" : "Simpatisan", rs.getString("nama_lengkap"),
                     rs.getString("npa"), null, rs.getString("nama_pc"), rs.getString("nama_pd"), rs.getString("nama_pw"), waktu, tempat,
-                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k)), k);
+                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null, null, null, false), k);
             case TiketMuktamar13.UNDANGAN -> jdbc.query("select * from " + UNDANGAN + " where kode_tiket = ?", (rs, i) -> new Muktamar13Dto.Tiket(
                     k, "undangan", OTONOM.equals(rs.getString("kategori")) ? "Otonom" : "Umum", rs.getString("nama_lengkap"),
                     rs.getString("npa_niat"), rs.getString("delegasi"), null, null, null, waktu, tempat,
-                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k)), k);
+                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null, null, null, false), k);
+            case TiketMuktamar13.PANITIA -> jdbc.query("select * from " + PanitiaMuktamar13Service.PANITIA + " where kode_tiket = ?", (rs, i) -> {
+                boolean nonPemudi = PanitiaMuktamar13Service.NON_PEMUDI.equals(rs.getString("kategori"));
+                return new Muktamar13Dto.Tiket(k, "panitia", PanitiaMuktamar13Service.labelKategori(rs.getString("kategori")),
+                        rs.getString("nama_lengkap"), nonPemudi ? rs.getString("npa_niat") : rs.getString("npa"), null, rs.getString("nama_pc"),
+                        rs.getString("nama_pd"), rs.getString("nama_pw"), waktu, tempat, wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k),
+                        PanitiaMuktamar13Service.labelBagian(rs.getString("bagian")), null, null, true);
+            }, k);
+            case TiketMuktamar13.TASYKIL_LHK -> jdbc.query("select * from " + TasykilLhkMuktamar13Service.TASYKIL + " where kode_tiket = ?", (rs, i) ->
+                    new Muktamar13Dto.Tiket(k, "tasykil-lhk", TasykilLhkMuktamar13Service.labelKategori(rs.getString("kategori")),
+                            rs.getString("nama_lengkap"), rs.getString("npa"), null, rs.getString("nama_pc"), rs.getString("nama_pd"),
+                            rs.getString("nama_pw"), waktu, tempat, wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null,
+                            rs.getString("nama_lhk"), rs.getString("amanah"), false), k);
             default -> List.of();
         };
         if (l.isEmpty()) {
@@ -270,7 +282,7 @@ public class PendaftaranMuktamar13Service {
 
     // ------------------------------------------------------------------ bantuan
 
-    private Map<String, Object> anggota(String npa) {
+    Map<String, Object> anggota(String npa) {
         List<Map<String, Object>> l = jdbc.queryForList("select a.id_anggota, a.npa, a.nama_lengkap, a.no_telpon, a.email, a.pw, a.pd, a.pc, "
                 + "pw.nama_pw, pd.nama_pd, pc.nama_pc from t_anggota a left join t_pw pw on pw.kd_pw = a.pw left join t_pd pd on pd.kd_pd = a.pd "
                 + "left join t_pc pc on pc.kd_pc = a.pc where a.npa = ? and a.deleted_at is null", npa);
@@ -280,7 +292,7 @@ public class PendaftaranMuktamar13Service {
         return l.getFirst();
     }
 
-    private int jumlah(String tabel, String where, Object... args) {
+    int jumlah(String tabel, String where, Object... args) {
         String sql = "select count(*) from " + tabel + where;
         Integer n = args.length == 0 ? jdbc.queryForObject(sql, Integer.class) : jdbc.queryForObject(sql, Integer.class, args);
         return n == null ? 0 : n;
@@ -321,27 +333,27 @@ public class PendaftaranMuktamar13Service {
         return nama.substring(0, Math.min(2, nama.length())) + "*".repeat(Math.max(3, nama.length() - 2)) + e.substring(at);
     }
 
-    private static String wib(Timestamp t) {
+    static String wib(Timestamp t) {
         return t == null ? null : AcaraService.formatWib(t.toInstant());
     }
 
-    private static String bersih(String s) {
+    static String bersih(String s) {
         return s == null ? "" : s.strip();
     }
 
-    private static String teks(Object o) {
+    static String teks(Object o) {
         return o == null ? null : o.toString();
     }
 
-    private static BusinessException salah(String pesan) {
+    static BusinessException salah(String pesan) {
         return new BusinessException(HttpStatus.BAD_REQUEST, "DATA_TIDAK_VALID", pesan);
     }
 
-    private static BusinessException sudah(String pesan) {
+    static BusinessException sudah(String pesan) {
         return new BusinessException(HttpStatus.CONFLICT, "SUDAH_TERDAFTAR", pesan);
     }
 
-    private static void setelahCommit(Runnable r) {
+    static void setelahCommit(Runnable r) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override

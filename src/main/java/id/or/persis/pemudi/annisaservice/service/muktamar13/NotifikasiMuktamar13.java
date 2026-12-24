@@ -66,10 +66,38 @@ public class NotifikasiMuktamar13 {
         kirim(p, "Pendaftaran Undangan Muktamar XIII Pemudi PERSIS", "Pendaftaran Undangan Muktamar XIII Pemudi PERSIS", isi);
     }
 
+    /** labelNomor: NPA (Pemudi) atau NPA/NIAT (Non-Pemudi). E-tiket panitia juga memuat name tag. */
+    public void panitia(Pendaftar p, String bagian, String labelNomor) {
+        StringBuilder isi = new StringBuilder("Alhamdulillah, anti telah terdaftar sebagai panitia Muktamar XIII Pemudi PERSIS.\n\n")
+                .append("👤 *Kategori:* ").append(p.kategori()).append('\n');
+        baris(isi, "🧩 *Bagian:* ", bagian);
+        baris(isi, "🆔 *" + labelNomor + ":* ", p.npa());
+        baris(isi, "📍 *PC:* ", p.pc());
+        baris(isi, "📍 *PD:* ", p.pd());
+        baris(isi, "📍 *PW:* ", p.pw());
+        kirim(p, "Pendaftaran Panitia Muktamar XIII Pemudi PERSIS", "Pendaftaran Panitia Muktamar XIII Pemudi PERSIS", isi,
+                "E-Tiket, Name Tag & QR code check-in", false);
+    }
+
+    public void tasykilLhk(Pendaftar p, String lhk, String amanah) {
+        StringBuilder isi = new StringBuilder("Alhamdulillah, anti telah terdaftar sebagai Tasykil LHK Muktamar XIII Pemudi PERSIS.\n\n")
+                .append("👤 *Kategori:* ").append(p.kategori()).append('\n');
+        baris(isi, "🆔 *NPA:* ", p.npa());
+        baris(isi, "🏛️ *LHK:* ", lhk);
+        baris(isi, "📌 *Amanah:* ", amanah);
+        kirim(p, "Pendaftaran Tasykil LHK Muktamar XIII Pemudi PERSIS", "Pendaftaran Tasykil LHK Muktamar XIII Pemudi PERSIS", isi);
+    }
+
     private void kirim(Pendaftar p, String subjek, String judul, StringBuilder isi) {
+        kirim(p, subjek, judul, isi, "E-Tiket & QR code check-in", true);
+    }
+
+    private void kirim(Pendaftar p, String subjek, String judul, StringBuilder isi, String labelTiket, boolean tunjukkan) {
         isi.append("\n🗓️ *Waktu:* ").append(waktu).append("\n🏨 *Tempat:* ").append(tempat).append('\n')
-                .append("\n🎫 *E-Tiket & QR code check-in:*\n").append(tiket.urlTiket(p.kode()))
-                .append("\n_Tunjukkan QR code tersebut kepada panitia saat check-in di hari H._\n");
+                .append("\n🎫 *").append(labelTiket).append(":*\n").append(tiket.urlTiket(p.kode())).append('\n');
+        if (tunjukkan) {
+            isi.append("_Tunjukkan QR code tersebut kepada panitia saat check-in di hari H._\n");
+        }
         if (ada(p.email())) {
             try {
                 String html = "<p>Yth. <b>" + HtmlUtils.htmlEscape(p.nama()) + "</b>,</p>" + NotifikasiAcara.keHtml(isi.toString())

@@ -200,7 +200,7 @@ public final class ETiketPdf {
     }
 
     /** Buang karakter yang tidak ada di font (mis. emoji) agar PDF tetap terbentuk. */
-    static String aman(PDType0Font f, String teks) {
+    public static String aman(PDType0Font f, String teks) {
         if (teks == null) {
             return "";
         }

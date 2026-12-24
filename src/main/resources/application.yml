@@ -166,6 +166,7 @@ annisa:
     waktu: "Ahad–Senin, 20–21 Desember 2026"
     tempat: "Hotel Sunshine Soreang, Kab. Bandung"
     kuota-penggembira: ${MUKTAMAR13_KUOTA_PENGGEMBIRA:300}
+    kuota-tasykil-lhk: ${MUKTAMAR13_KUOTA_TASYKIL_LHK:28}
   funwalk:
     # Kosong = tidak dipakai (pemberitahuan admin tidak dikirim; jersey "akan diinformasikan kemudian").
     admin-wa: ${FUNWALK_ADMIN_WA_NUMBER:}
