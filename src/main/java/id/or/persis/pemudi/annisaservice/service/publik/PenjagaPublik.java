@@ -76,6 +76,11 @@ public class PenjagaPublik {
         batasi("cek:" + ip, batasCek);
     }
 
+    /** Batas per identitas (mis. permintaan tautan untuk satu NPA/email), di luar batas per IP. */
+    public void periksaKunci(String kunci, int batas) {
+        batasi("kunci:" + kunci, batas);
+    }
+
     void batasi(String kunci, int batas) {
         long kini = System.currentTimeMillis();
         long batasLama = kini - JENDELA.toMillis();
