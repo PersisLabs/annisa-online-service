@@ -154,3 +154,15 @@ annisa:
       waktu: "Ahad, 11 Oktober 2026, Pukul 10.00–11.30 WIB"
       tempat: Aula Balai Kota Bandung
       emoji: "🎙️"
+    funwalk:
+      nama: Fun Walk GLM
+      judul: Fun Walk GLM
+      tema: GLM (Grand Launching Muktamar XIII Pemudi PERSIS)
+      pengisi: "Muktamar XIII PP Pemudi Persis: 20–21 Desember 2026"
+      waktu: "Ahad, 11 Oktober 2026"
+      tempat: ${FUNWALK_TEMPAT:}
+      emoji: "🌸"
+  funwalk:
+    # Kosong = tidak dipakai (pemberitahuan admin tidak dikirim; jersey "akan diinformasikan kemudian").
+    admin-wa: ${FUNWALK_ADMIN_WA_NUMBER:}
+    jersey-kontak: ${FUNWALK_JERSEY_ORDER_CONTACT:}

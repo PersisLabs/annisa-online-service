@@ -48,6 +48,16 @@ public final class ETiketPdf {
     }
 
     public static byte[] buat(AcaraProperties.Info info, Peserta p, String urlCheckin) {
+        return buat(info, p, urlCheckin, "Nomor Registrasi", List.of(), List.of());
+    }
+
+    /**
+     * @param labelNomor label di atas nomor registrasi (funwalk: "Nomor Registrasi / Doorprize")
+     * @param tambahan   baris data peserta tambahan, mis. {"Ketua Regu", "..."}
+     * @param catatan    baris keterangan di bawah info acara
+     */
+    public static byte[] buat(AcaraProperties.Info info, Peserta p, String urlCheckin, String labelNomor, List<String[]> tambahan,
+                              List<String> catatan) {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             PDPage page = new PDPage(PDRectangle.A5);
             doc.addPage(page);
@@ -70,14 +80,6 @@ public final class ETiketPdf {
                     y -= 11;
                 }
 
-                y = H - 150;
-                tengah(cs, biasa, "Nomor Registrasi", y, 9, REDUP);
-                tengah(cs, tebal, p.registrationId(), y - 30, 28, TEKS);
-                float sisi = 150;
-                cs.drawImage(qr, (W - sisi) / 2, y - 60 - sisi, sisi, sisi);
-                tengah(cs, biasa, "Scan QR Code untuk check-in", y - 74 - sisi, 8, REDUP);
-
-                y = y - 110 - sisi;
                 List<String[]> data = new ArrayList<>();
                 data.add(new String[]{"Nama Lengkap", p.nama()});
                 data.add(new String[]{"Status", Peserta.labelStatusAnggota(p.statusAnggota())});
@@ -87,6 +89,24 @@ public final class ETiketPdf {
                 if (p.namaPc() != null && !p.namaPc().isBlank()) {
                     data.add(new String[]{"PC", p.namaPc()});
                 }
+                data.addAll(tambahan);
+                List<String> keterangan = new ArrayList<>();
+                for (String b : new String[]{info.getPengisi(), info.getWaktu(), info.getTempat().isBlank() ? "" : "Lokasi: " + info.getTempat()}) {
+                    if (!b.isBlank()) {
+                        keterangan.add(b);
+                    }
+                }
+                keterangan.addAll(catatan);
+
+                y = H - 150;
+                tengah(cs, biasa, labelNomor, y, 9, REDUP);
+                tengah(cs, tebal, p.registrationId(), y - 30, 28, TEKS);
+                // QR mengecil bila data & keterangan panjang, supaya baris terakhir tidak menimpa catatan kaki (baseline >= 60).
+                float sisi = Math.max(100, Math.min(150, y - 110 - 17 * data.size() - 32 - 12 * (keterangan.size() - 1) - 60));
+                cs.drawImage(qr, (W - sisi) / 2, y - 60 - sisi, sisi, sisi);
+                tengah(cs, biasa, "Scan QR Code untuk check-in", y - 74 - sisi, 8, REDUP);
+
+                y = y - 110 - sisi;
                 for (String[] d : data) {
                     tulis(cs, biasa, d[0], M, y, 8.5f, REDUP);
                     tulis(cs, tebal, potong(tebal, d[1], 10, W - 2 * M - 90), M + 90, y, 10, TEKS);
@@ -101,7 +121,7 @@ public final class ETiketPdf {
                 y -= 10;
                 tulis(cs, tebal, info.getJudul(), M, y, 10, AKSEN);
                 y -= 14;
-                for (String b : List.of(info.getPengisi(), info.getWaktu(), "Lokasi: " + info.getTempat())) {
+                for (String b : keterangan) {
                     tulis(cs, biasa, potong(biasa, b, 8.5f, W - 2 * M), M, y, 8.5f, TEKS);
                     y -= 12;
                 }

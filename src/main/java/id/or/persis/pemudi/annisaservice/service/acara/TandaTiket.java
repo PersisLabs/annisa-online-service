@@ -35,18 +35,27 @@ public class TandaTiket {
     }
 
     public String buat(JenisAcara j, String registrationId) {
+        return buat(j.slug, registrationId);
+    }
+
+    public boolean sah(JenisAcara j, String registrationId, String tanda) {
+        return sah(j.slug, registrationId, tanda);
+    }
+
+    /** slug: seminar, talkshow, atau funwalk. */
+    public String buat(String slug, String registrationId) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(kunci, "HmacSHA256"));
-            byte[] h = mac.doFinal((j.slug + ":" + registrationId).getBytes(StandardCharsets.UTF_8));
+            byte[] h = mac.doFinal((slug + ":" + registrationId).getBytes(StandardCharsets.UTF_8));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(h).substring(0, 22);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }
     }
 
-    public boolean sah(JenisAcara j, String registrationId, String tanda) {
-        return tanda != null && MessageDigest.isEqual(buat(j, registrationId).getBytes(StandardCharsets.UTF_8),
+    public boolean sah(String slug, String registrationId, String tanda) {
+        return tanda != null && MessageDigest.isEqual(buat(slug, registrationId).getBytes(StandardCharsets.UTF_8),
                 tanda.getBytes(StandardCharsets.UTF_8));
     }
 }

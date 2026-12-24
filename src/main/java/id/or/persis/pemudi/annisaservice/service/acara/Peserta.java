@@ -27,6 +27,7 @@ public record Peserta(long id, String registrationId, String status, String stat
             case "anggota" -> "Anggota Pemudi";
             case "simpatisan" -> "Simpatisan";
             case "otonom" -> "Otonom";
+            case "bukan_anggota" -> "Bukan Anggota";
             default -> "Umum";
         };
     }

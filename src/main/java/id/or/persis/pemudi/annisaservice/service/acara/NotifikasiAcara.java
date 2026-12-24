@@ -8,7 +8,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -26,6 +29,8 @@ import java.util.Locale;
 @Slf4j
 @Service
 public class NotifikasiAcara {
+
+    public static final String FUNWALK = "funwalk";
 
     private static final String PENUTUP = "_Jazakumullahu khairan katsiran._\n\n*Admin PP Pemudi PERSIS*\n"
             + "خَيْرُمَتَاعِ الدُّنْيَا الْمَرْاءَةُ الصَّالِحَةُ\n_\"Khairu mata'i ad-dunya al-mar'atush-shalihah\"_";
@@ -46,11 +51,19 @@ public class NotifikasiAcara {
     }
 
     public String urlTiket(JenisAcara j, String noReg) {
-        return webUrl + "/" + j.slug + "/tiket/" + noReg + "?t=" + tanda.buat(j, noReg);
+        return urlTiket(j.slug, noReg);
     }
 
     public String urlCheckin(JenisAcara j, String noReg) {
-        return webUrl + "/" + j.slug + "/checkin/" + noReg + "?t=" + tanda.buat(j, noReg);
+        return urlCheckin(j.slug, noReg);
+    }
+
+    public String urlTiket(String slug, String noReg) {
+        return webUrl + "/" + slug + "/tiket/" + noReg + "?t=" + tanda.buat(slug, noReg);
+    }
+
+    public String urlCheckin(String slug, String noReg) {
+        return webUrl + "/" + slug + "/checkin/" + noReg + "?t=" + tanda.buat(slug, noReg);
     }
 
     public String urlBayar(JenisAcara j, String token) {
@@ -134,6 +147,109 @@ public class NotifikasiAcara {
             log.error("Email e-syahadah {} {} gagal: {}", j.slug, p.registrationId(), e.getMessage());
             return false;
         }
+    }
+
+    // ------------------------------------------------------------------ funwalk
+
+    /** Tautan wa.me pemesanan jersey; null bila nomor belum diatur. */
+    public static String tautanJersey(String nomor) {
+        String n = nomor == null ? "" : nomor.replaceAll("[^0-9]", "");
+        return n.isEmpty() ? null : "https://wa.me/" + n + "?text=" + URLEncoder.encode("Bismillah, mau order Jersey Pemudi Persis", StandardCharsets.UTF_8)
+                .replace("+", "%20");
+    }
+
+    /** E-tiket funwalk: PDF peserta dengan nomor doorprize, ketua regu & anjuran jersey. */
+    public static byte[] eTiketFunwalkPdf(AcaraProperties.Info info, Peserta p, String urlCheckin, String ketuaRegu, String kontakKetua,
+                                          String jerseyKontak) {
+        List<String[]> tambahan = ada(ketuaRegu) ? List.<String[]>of(new String[]{"Ketua Regu", ketuaRegu + (ada(kontakKetua) ? " (" + kontakKetua + ")" : "")})
+                : List.of();
+        String n = jerseyKontak == null ? "" : jerseyKontak.replaceAll("[^0-9]", "");
+        return ETiketPdf.buat(info, p, urlCheckin, "Nomor Registrasi / Doorprize", tambahan,
+                List.of("Dianjurkan memakai Jersey Pemudi. Pemesanan: " + (n.isEmpty() ? "akan diinformasikan kemudian" : "+" + n)));
+    }
+
+    public void eTiketFunwalk(Peserta p, String ketuaRegu, String kontakKetua, boolean ikhwan, String jerseyKontak) {
+        AcaraProperties.Info info = props.info(FUNWALK);
+        String sapaan = ikhwan ? "ikhwan" : "ukhti";
+        String link = urlTiket(FUNWALK, p.registrationId());
+        String jersey = tautanJersey(jerseyKontak);
+        if (ada(p.email())) {
+            try {
+                byte[] pdf = eTiketFunwalkPdf(info, p, urlCheckin(FUNWALK, p.registrationId()), ketuaRegu, kontakKetua, jerseyKontak);
+                StringBuilder isi = new StringBuilder("<p>").append(kapital(sapaan)).append(" <b>").append(h(p.nama())).append("</b>,</p><p>Data ")
+                        .append(sapaan).append(" telah kami terima dengan Nomor Registrasi <b>").append(p.registrationId())
+                        .append("</b>. Nomor registrasi ini juga berlaku sebagai <b>Nomor Doorprize</b> ").append(sapaan).append(".</p>")
+                        .append(ringkasPeserta(p));
+                if (ada(ketuaRegu)) {
+                    isi.insert(isi.length() - 4, "<br>Ketua Regu: <b>" + h(ketuaRegu) + "</b> (" + h(kontakKetua) + ")");
+                }
+                isi.append(funwalkHtml(info)).append("<p>Dianjurkan memakai Jersey Pemudi. Pemesanan jersey: ")
+                        .append(jersey == null ? "akan diinformasikan kemudian" : "<a href=\"" + jersey + "\">" + h(jersey) + "</a>")
+                        .append("</p><p>E-tiket terlampir. Mohon tunjukkan e-tiket ini saat check-in. Tiket juga dapat dibuka di <a href=\"").append(link)
+                        .append("\">").append(h(link)).append("</a>.</p><p>").append(ikhwan ? "Barakallahu fiika" : "Barakallahu fiiki")
+                        .append(" — Jazakumullahu khairan katsiran.<br><b>Admin PP Pemudi PERSIS</b></p>");
+                mail.sendHtmlEmailWithAttachment(p.email().trim(), "E-Tiket " + info.getNama() + " — Nomor Registrasi " + p.registrationId(),
+                        AjuanService.bingkai(isi.toString()), "e-tiket-funwalk-" + p.registrationId() + ".pdf", pdf, "application/pdf");
+            } catch (Exception e) {
+                log.error("Email e-tiket funwalk {} gagal: {}", p.registrationId(), e.getMessage());
+            }
+        }
+        if (ada(p.noHp())) {
+            StringBuilder m = new StringBuilder(pembuka()).append(info.getEmoji()).append(" *E-Tiket ").append(info.getNama()).append("* ")
+                    .append(info.getEmoji()).append("\n\n").append(kapital(sapaan)).append(" *").append(p.nama()).append("*,\n\nData ").append(sapaan)
+                    .append(" telah kami terima dengan Nomor Registrasi *").append(p.registrationId()).append("*.\nNomor registrasi ini juga berlaku sebagai *Nomor Doorprize* ")
+                    .append(sapaan).append(".\n\n📌 *Status:* ").append(Peserta.labelStatusAnggota(p.statusAnggota())).append('\n');
+            if (p.anggota()) {
+                m.append("🆔 *NPA:* ").append(p.npa()).append('\n');
+                if (ada(p.namaPc())) {
+                    m.append("📍 *PC:* ").append(p.namaPc()).append('\n');
+                }
+                if (ada(ketuaRegu)) {
+                    m.append("🧕 *Ketua Regu:* ").append(ketuaRegu).append(" (").append(kontakKetua).append(")\n");
+                }
+            }
+            m.append("\n🎉 *").append(info.getTema()).append("*\n").append(info.getWaktu()).append('\n');
+            if (ada(info.getTempat())) {
+                m.append("📍 ").append(info.getTempat()).append('\n');
+            }
+            if (ada(info.getPengisi())) {
+                m.append("\n🕌 ").append(info.getPengisi()).append('\n');
+            }
+            m.append("\n👕 Dianjurkan memakai Jersey Pemudi. Pemesanan jersey: ").append(jersey == null ? "akan diinformasikan kemudian" : jersey)
+                    .append("\n\nMohon tunjukkan e-tiket ini saat check-in.\nLink e-tiket: ").append(link).append("\n\n_")
+                    .append(ikhwan ? "Barakallahu fiika" : "Barakallahu fiiki").append(" — ").append(PENUTUP.substring(1));
+            kirimWa(p, m.toString());
+        }
+    }
+
+    /** Pemberitahuan pendaftar baru ke nomor WhatsApp admin funwalk. */
+    public void adminFunwalk(Peserta p, String nomorAdmin) {
+        if (!ada(nomorAdmin)) {
+            return;
+        }
+        StringBuilder m = new StringBuilder("🔔 *Registrasi Baru — ").append(props.info(FUNWALK).getNama()).append("* 🔔\n\n*No. Registrasi:* ")
+                .append(p.registrationId()).append("\n*Status:* ").append(Peserta.labelStatusAnggota(p.statusAnggota())).append("\n*Nama:* ").append(p.nama()).append('\n');
+        if (p.anggota()) {
+            m.append("*NPA:* ").append(p.npa()).append('\n');
+        }
+        if (ada(p.namaPc())) {
+            m.append("*PC:* ").append(p.namaPc()).append('\n');
+        }
+        m.append("*No HP:* ").append(ada(p.noHp()) ? p.noHp() : "-").append("\n*Email:* ").append(ada(p.email()) ? p.email() : "-");
+        try {
+            wa.sendWelcomeNotification(nomorAdmin, m.toString());
+        } catch (Exception e) {
+            log.error("WhatsApp admin funwalk {} gagal: {}", p.registrationId(), e.getMessage());
+        }
+    }
+
+    private static String funwalkHtml(AcaraProperties.Info i) {
+        return "<p style=\"padding:12px 16px;background:#fdf2f8;border-radius:8px\"><b>" + h(i.getTema()) + "</b><br>" + h(i.getWaktu())
+                + (ada(i.getTempat()) ? "<br>Lokasi: " + h(i.getTempat()) : "") + (ada(i.getPengisi()) ? "<br><br><b>" + h(i.getPengisi()) + "</b>" : "") + "</p>";
+    }
+
+    private static String kapital(String s) {
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     /** Teks WhatsApp (format *tebal*) juga dipakai untuk email dengan konversi sederhana ke HTML. */

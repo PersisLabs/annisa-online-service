@@ -27,7 +27,11 @@ public class AcaraProperties {
     private Map<String, Info> acara = new LinkedHashMap<>();
 
     public Info info(JenisAcara j) {
-        Info i = acara.get(j.slug);
+        return info(j.slug);
+    }
+
+    public Info info(String slug) {
+        Info i = acara.get(slug);
         return i != null ? i : new Info();
     }
 
