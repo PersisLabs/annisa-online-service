@@ -31,6 +31,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.Duration;
 import java.util.List;
@@ -88,6 +90,15 @@ public class CaangController {
                                                          @AuthenticationPrincipal Jwt jwt, @RequestBody CaangRequest req) {
         long start = System.nanoTime();
         return ResponseEntity.ok(resp(HttpStatus.OK, start, "Data diperbarui.", service.ubah(jwt, jenis(jenis), id, req)));
+    }
+
+    @PostMapping(value = "/{id}/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Ganti foto calon anggota (JPG/PNG ≤ 8 MB, dipotong 3:4)")
+    public ResponseEntity<BaseResponse<CaangDto>> gantiFoto(@PathVariable String jenis, @PathVariable long id,
+                                                            @AuthenticationPrincipal Jwt jwt,
+                                                            @RequestParam("file") MultipartFile file) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Foto diperbarui.", service.gantiFoto(jwt, jenis(jenis), id, file)));
     }
 
     @DeleteMapping("/{id}")

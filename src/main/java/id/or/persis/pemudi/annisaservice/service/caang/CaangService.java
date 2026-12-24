@@ -11,6 +11,10 @@ import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
 import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
 import id.or.persis.pemudi.annisaservice.service.auth.CakupanResolver;
 import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
+import java.util.Locale;
+import java.io.IOException;
+import org.springframework.web.multipart.MultipartFile;
+import id.or.persis.pemudi.annisaservice.service.berkas.FotoProfil;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
@@ -158,6 +162,54 @@ public class CaangService {
                 + " where " + j.kolomId + " = ? and deleted_at is null", isi.toArray());
         log.info("{} {} diubah oleh {}", j.label, id, jwt.getSubject());
         return dto(j, baris(j, c, id), true);
+    }
+
+    /**
+     * Ganti foto calon (seperti Laravel updateImageProfile): JPG/PNG ≤ 8 MB dipotong 3:4, disimpan ke
+     * images/caang/ atau images/muhadoroh/; foto lama dihapus setelah yang baru tersimpan.
+     */
+    public CaangDto gantiFoto(Jwt jwt, JenisCalon j, long id, MultipartFile file) {
+        Akses.wajib(jwt, j.izin("update"));
+        CakupanWilayah c = cakupanAnggota.dari(jwt);
+        Map<String, Object> b = baris(j, c, id);
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_WAJIB", "Foto wajib dipilih.");
+        }
+        if (file.getSize() > FotoProfil.MAKS_BYTE) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_TERLALU_BESAR", "Ukuran foto maksimal 8 MB.");
+        }
+        byte[] isi;
+        try {
+            isi = FotoProfil.olah(file.getBytes());
+        } catch (IOException e) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_TIDAK_VALID", "Foto tidak dapat dibaca. Gunakan JPG atau PNG.");
+        }
+        String nama = namaFoto(j, teks(b.get("nama_lengkap")), LocalDateTime.now());
+        String folder = PendaftaranCalonService.folderFoto(j);
+        BerkasS3.simpan(storage, folder + nama, isi, "image/jpeg");
+        jdbc.update("update " + j.tabel + " set foto = ?, last_updated = ? where " + j.kolomId + " = ? and deleted_at is null",
+                nama, Timestamp.valueOf(LocalDateTime.now()), id);
+        String lama = teks(b.get("foto"));
+        if (lama != null && !lama.isBlank() && !FOTO_DEFAULT.equals(lama) && !lama.equals(nama)
+                && !lama.contains("/") && !lama.contains("..")) {
+            try {
+                BerkasS3.hapus(storage, folder + lama);
+            } catch (BusinessException e) {
+                log.warn("Foto lama {} gagal dihapus: {}", lama, e.getMessage());
+            }
+        }
+        log.info("Foto {} {} diganti oleh {}", j.label, id, jwt.getSubject());
+        return dto(j, baris(j, c, id), true);
+    }
+
+    /** CAANG_NAMA_LENGKAP_25122026_061600.JPG (pola nama berkas pendaftaran). */
+    static String namaFoto(JenisCalon j, String nama, LocalDateTime w) {
+        String n = (nama == null ? "" : nama).toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
+        if (n.length() > 60) {
+            n = n.substring(0, 60);
+        }
+        return (j == JenisCalon.CAANG ? "CAANG_" : "MUHADLOROH_") + n + "_"
+                + w.format(java.time.format.DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss")) + ".JPG";
     }
 
     public void hapus(Jwt jwt, JenisCalon j, long id) {

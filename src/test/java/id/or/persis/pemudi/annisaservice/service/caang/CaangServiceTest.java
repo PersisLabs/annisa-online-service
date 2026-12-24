@@ -297,4 +297,45 @@ class CaangServiceTest {
         verify(jdbc).update(contains("update t_temp_last_npa"), eq(yy + ".0002"), eq(String.valueOf(Year.now().getValue())),
                 eq(yy), eq("0002"), eq(2), eq(1L));
     }
+
+    private static byte[] png() throws java.io.IOException {
+        var img = new java.awt.image.BufferedImage(400, 300, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void gantiFotoMenyimpanKeFolderJenisDanMenghapusFotoLama() throws Exception {
+        when(cakupanAnggota.dari(any())).thenReturn(PP);
+        Map<String, Object> r = caang(7, "INIT");
+        r.put("nama_lengkap", "Fulanah Uji");
+        r.put("foto", "MUHADLOROH_LAMA.JPG");
+        when(jdbc.queryForList(anyString(), eq(7L))).thenReturn(List.of(r));
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "f.png", "image/png", png());
+
+        service.gantiFoto(jwt(List.of("muhadloroh.update")), JenisCalon.MUHADLOROH, 7L, file);
+
+        org.mockito.Mockito.verify(storage).simpan(org.mockito.ArgumentMatchers.startsWith("images/muhadoroh/MUHADLOROH_FULANAH_UJI_"),
+                any(), eq("image/jpeg"));
+        org.mockito.Mockito.verify(storage).deleteFile("images/muhadoroh/MUHADLOROH_LAMA.JPG");
+    }
+
+    @Test
+    void gantiFotoTanpaIzinAtauBukanGambarDitolak() {
+        var bukan = new org.springframework.mock.web.MockMultipartFile("file", "f.png", "image/png", "teks".getBytes());
+        assertThatThrownBy(() -> service.gantiFoto(jwt(List.of("caang.read")), JenisCalon.CAANG, 7L, bukan))
+                .isInstanceOf(BusinessException.class);
+        when(cakupanAnggota.dari(any())).thenReturn(PP);
+        when(jdbc.queryForList(anyString(), eq(7L))).thenReturn(List.of(caang(7, "INIT")));
+        assertThatThrownBy(() -> service.gantiFoto(jwt(List.of("caang.update")), JenisCalon.CAANG, 7L, bukan))
+                .hasMessageContaining("JPG atau PNG");
+        org.mockito.Mockito.verifyNoInteractions(storage);
+    }
+
+    @Test
+    void namaFotoCalon() {
+        assertThat(CaangService.namaFoto(JenisCalon.CAANG, "Siti 'Aisyah", java.time.LocalDateTime.of(2026, 12, 25, 6, 16)))
+                .isEqualTo("CAANG_SITI_AISYAH_25122026_061600.JPG");
+    }
 }
