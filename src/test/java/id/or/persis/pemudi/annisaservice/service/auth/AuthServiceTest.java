@@ -84,6 +84,16 @@ class AuthServiceTest {
     }
 
     @Test
+    void ingatSayaMemberiToken30Hari() {
+        LoginResponse biasa = service.login(new LoginRequest(NPA, SANDI));
+        LoginResponse ingat = service.login(new LoginRequest(NPA, SANDI, true));
+        assertThat(biasa.getExpiresIn()).isEqualTo(3600L);
+        assertThat(ingat.getExpiresIn()).isEqualTo(30L * 24 * 3600);
+        long sisa = jwtUtil.extractExpiration(ingat.getAccessToken()).getTime() - System.currentTimeMillis();
+        assertThat(sisa).isBetween(29L * 24 * 3600 * 1000, 30L * 24 * 3600 * 1000 + 1000);
+    }
+
+    @Test
     void kataSandiSalah401() {
         assertStatus(() -> service.login(new LoginRequest(NPA, "salah")), HttpStatus.UNAUTHORIZED);
     }

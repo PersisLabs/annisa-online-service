@@ -32,4 +32,11 @@ public class LoginRequest {
     @NotBlank(message = "Password is required")
     @Schema(description = "User password", example = "password123", required = true)
     private String password;
+
+    @Schema(description = "Ingat saya di perangkat ini: token berlaku 30 hari (bawaan 1 jam)", example = "false")
+    private Boolean rememberMe;
+
+    public LoginRequest(String npa, String password) {
+        this(npa, password, null);
+    }
 }

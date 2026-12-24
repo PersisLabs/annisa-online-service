@@ -43,6 +43,8 @@ public class JwtUtil {
 
     // Token validity: 1 hour (in milliseconds)
     private static final long JWT_TOKEN_VALIDITY = 60 * 60 * 1000;
+    /** Masa berlaku token bila "Ingat saya di perangkat ini" dicentang. */
+    private static final long JWT_TOKEN_VALIDITY_INGAT = 30L * 24 * 60 * 60 * 1000;
 
     /**
      * Generate secret key from string
@@ -110,18 +112,27 @@ public class JwtUtil {
      * SecurityConfig memetakan keduanya menjadi authority ROLE_&lt;role&gt; dan &lt;modul.aksi&gt;.
      */
     public String generateToken(String npa, List<String> roles, List<String> permissions) {
+        return generateToken(npa, roles, permissions, false);
+    }
+
+    /** ingat = "Ingat saya di perangkat ini": token 30 hari, selain itu 1 jam. */
+    public String generateToken(String npa, List<String> roles, List<String> permissions, boolean ingat) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("roles", roles);
         claims.put("permissions", permissions);
-        return createToken(claims, npa);
+        return createToken(claims, npa, ingat ? JWT_TOKEN_VALIDITY_INGAT : JWT_TOKEN_VALIDITY);
     }
 
     /**
      * Create JWT token with claims and subject
      */
     private String createToken(Map<String, Object> claims, String subject) {
+        return createToken(claims, subject, JWT_TOKEN_VALIDITY);
+    }
+
+    private String createToken(Map<String, Object> claims, String subject, long masaBerlaku) {
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + JWT_TOKEN_VALIDITY);
+        Date expiryDate = new Date(now.getTime() + masaBerlaku);
 
         return Jwts.builder()
                 .claims(claims)
@@ -145,5 +156,9 @@ public class JwtUtil {
      */
     public Long getExpirationTime() {
         return JWT_TOKEN_VALIDITY / 1000;
+    }
+
+    public Long getExpirationTime(boolean ingat) {
+        return (ingat ? JWT_TOKEN_VALIDITY_INGAT : JWT_TOKEN_VALIDITY) / 1000;
     }
 }

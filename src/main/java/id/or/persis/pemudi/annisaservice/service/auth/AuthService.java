@@ -84,9 +84,10 @@ public class AuthService {
         }
 
         LoginResponse profil = profil(login);
-        profil.setAccessToken(jwtUtil.generateToken(profil.getNpa(), profil.getRoles(), profil.getPermissions()));
+        boolean ingat = Boolean.TRUE.equals(request.getRememberMe());
+        profil.setAccessToken(jwtUtil.generateToken(profil.getNpa(), profil.getRoles(), profil.getPermissions(), ingat));
         profil.setTokenType("Bearer");
-        profil.setExpiresIn(jwtUtil.getExpirationTime());
+        profil.setExpiresIn(jwtUtil.getExpirationTime(ingat));
         profil.setLoginAt(LocalDateTime.now());
         return profil;
     }
