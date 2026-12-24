@@ -128,3 +128,27 @@ annisa:
     # Batas per IP per 15 menit.
     batas-kirim: ${PUBLIK_BATAS_KIRIM:10}
     batas-cek: ${PUBLIK_BATAS_CEK:30}
+  # Acara publik Muktamar XIII (kuota, daftar cadangan, tenggat bayar cadangan yang dinaikkan).
+  acara:
+    seminar:
+      kuota: ${SEMINAR_KUOTA:300}
+      kuota-cadangan: ${SEMINAR_KUOTA_CADANGAN:50}
+      batas-bayar-jam: ${SEMINAR_BATAS_BAYAR_JAM:48}
+      nama: Seminar Kesehatan
+      judul: Seminar Kesehatan
+      tema: "Menjaga Kestabilan Hormon di Usia Produktif: Investasi Kesehatan untuk Perempuan Berdaya dan Bermakna"
+      pengisi: Bersama dr. Gia Pratama
+      waktu: "Ahad, 11 Oktober 2026, Pukul 13.00–15.00 WIB"
+      tempat: Aula Balai Kota Bandung
+      emoji: "🩺"
+    talkshow:
+      kuota: ${TALKSHOW_KUOTA:300}
+      kuota-cadangan: ${TALKSHOW_KUOTA_CADANGAN:50}
+      batas-bayar-jam: ${TALKSHOW_BATAS_BAYAR_JAM:48}
+      nama: Talkshow Interaktif & FGD
+      judul: Talkshow Interaktif & Focus Group Discussion (FGD)
+      tema: Dakwah Membumi, Entitas Meninggi
+      pengisi: Bersama Otonom PERSIS
+      waktu: "Ahad, 11 Oktober 2026, Pukul 10.00–11.30 WIB"
+      tempat: Aula Balai Kota Bandung
+      emoji: "🎙️"

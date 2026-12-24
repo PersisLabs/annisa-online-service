@@ -201,6 +201,12 @@
             <version>6.0.1</version>
         </dependency>
         <!-- PDFBox untuk e-Syahadah -->
+        <!-- QR check-in pada e-tiket acara -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
