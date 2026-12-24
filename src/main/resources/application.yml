@@ -53,6 +53,9 @@ mail:
   username: ${MAIL_USERNAME}
   password: ${MAIL_PASSWORD}
   from: ${MAIL_FROM:noreply@annisaonline.id}
+  # Bila diisi, email dikirim lewat Brevo API (HTTPS) dan SMTP di atas hanya cadangan.
+  brevo-api-key: ${BREVO_API_KEY:}
+  brevo-api-url: ${BREVO_API_URL:https://api.brevo.com/v3/smtp/email}
 whatsapp:
   api-url: ${WHATSAPP_API_URL}
   token: ${WHATSAPP_TOKEN}
@@ -163,11 +166,11 @@ annisa:
       tempat: ${FUNWALK_TEMPAT:}
       emoji: "🌸"
   muktamar13:
+    # Muktamar XIII sudah usai: pendaftaran publik & mandiri ditutup (data tetap bisa dibuka sebagai arsip).
+    pendaftaran-buka: ${MUKTAMAR13_PENDAFTARAN_BUKA:false}
     waktu: "Ahad–Senin, 20–21 Desember 2026"
     tempat: "Hotel Sunshine Soreang, Kab. Bandung"
     kuota-penggembira: ${MUKTAMAR13_KUOTA_PENGGEMBIRA:300}
-    # Muktamar XIII sudah usai: pendaftaran publik & mandiri ditutup (data tetap bisa dibuka sebagai arsip).
-    pendaftaran-buka: ${MUKTAMAR13_PENDAFTARAN_BUKA:false}
     kuota-tasykil-lhk: ${MUKTAMAR13_KUOTA_TASYKIL_LHK:28}
     grup-wa: ${MUKTAMAR13_GRUP_WA:}
   funwalk:

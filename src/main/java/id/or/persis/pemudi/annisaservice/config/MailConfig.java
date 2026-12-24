@@ -31,6 +31,9 @@ public class MailConfig {
     private String username;
     private String password;
     private String from;
+    /** API key Brevo; bila diisi email dikirim lewat Brevo API, bukan SMTP. */
+    private String brevoApiKey;
+    private String brevoApiUrl;
 
     @Bean
     public JavaMailSender javaMailSender() {

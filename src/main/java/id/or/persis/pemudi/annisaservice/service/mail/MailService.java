@@ -25,8 +25,14 @@ import org.springframework.util.StringUtils;
 public class MailService {
     private final MailConfig mailConfig;
     private final JavaMailSender javaMailSender;
+    private final BrevoApiClient brevo;
 
     public void sendMail(MailMessageContent content) {
+        if (brevo.aktif()) {
+            brevo.kirim(new BrevoApiClient.Surel(content.to(), content.cc(), content.bcc(), content.replyTo(), content.from(), content.subject(),
+                    null, content.text(), null));
+            return;
+        }
         SimpleMailMessage message = new SimpleMailMessage();
         String from = StringUtils.isEmpty(content.from()) ? mailConfig.getFrom() : content.from();
 
@@ -62,6 +68,12 @@ public class MailService {
     public void sendHtmlEmailWithAttachment(String to, String subject, String htmlContent, String fileName,
                                             byte[] attachment, String contentType) {
         try {
+            if (brevo.aktif()) {
+                brevo.kirim(new BrevoApiClient.Surel(to, null, null, null, null, subject, htmlContent, null,
+                        java.util.List.of(new BrevoApiClient.Lampiran(fileName, attachment))));
+                log.info("HTML email with attachment {} sent via Brevo API to: {}", fileName, to);
+                return;
+            }
             MimeMessage message = javaMailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
@@ -81,6 +93,11 @@ public class MailService {
 
     public void sendHtmlEmail(String to, String subject, String htmlContent) {
         try {
+            if (brevo.aktif()) {
+                brevo.kirim(new BrevoApiClient.Surel(to, null, null, null, null, subject, htmlContent, null, null));
+                log.info("HTML email sent via Brevo API to: {}", to);
+                return;
+            }
             MimeMessage message = javaMailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 

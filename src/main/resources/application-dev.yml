@@ -53,6 +53,9 @@ mail:
   username: ${MAIL_USERNAME:}
   password: ${MAIL_PASSWORD:}
   from: ${MAIL_FROM:noreply@annisaonline.id}
+  # Bila diisi, email dikirim lewat Brevo API (HTTPS) dan SMTP di atas hanya cadangan.
+  brevo-api-key: ${BREVO_API_KEY:}
+  brevo-api-url: ${BREVO_API_URL:https://api.brevo.com/v3/smtp/email}
 whatsapp:
   api-url: ${WHATSAPP_API_URL}
   token: ${WHATSAPP_TOKEN}
