@@ -52,7 +52,7 @@ class UserServiceTest {
 
     private static UserDto user(String npa, String pw, String pd, String pc) {
         return new UserDto("L1", npa, "Uji", "uji@example.com", null, null, null, pw, null, pd, null, pc, null,
-                null, null, true, true, List.of("anggota"));
+                null, null, true, true, List.of("anggota"), null);
     }
 
     @Test

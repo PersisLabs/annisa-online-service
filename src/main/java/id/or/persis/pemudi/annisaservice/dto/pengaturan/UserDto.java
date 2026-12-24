@@ -15,5 +15,7 @@ import java.util.List;
 /** Akun login (t_login) beserta data anggota pemiliknya. */
 public record UserDto(String id, String npa, String nama, String email, String telepon, String desa, String alamat,
                       String pw, String namaPw, String pd, String namaPd, String pc, String namaPc,
-                      String pj, String namaPj, boolean aktivasi, boolean aktif, List<String> roles) {
+                      String pj, String namaPj, boolean aktivasi, boolean aktif, List<String> roles,
+                      /** Nama berkas foto anggota (images/anggota/), null / default.png = foto bawaan. */
+                      String foto) {
 }

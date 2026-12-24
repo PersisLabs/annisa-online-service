@@ -46,7 +46,7 @@ public class UserService {
 
     private static final String PILIH = "select l.id_login, a.npa, a.nama_lengkap, l.email, a.no_telpon, ds.nama nama_desa,"
             + " a.alamat, w.kd_pw, w.nama_pw, d.kd_pd, d.nama_pd, c.kd_pc, c.nama_pc, a.pj, a.nama_pj,"
-            + " l.email_confirm, l.status_aktif from t_login l join t_anggota a on a.npa = l.npa"
+            + " l.email_confirm, l.status_aktif, a.foto from t_login l join t_anggota a on a.npa = l.npa"
             + " left join t_pc c on c.kd_pc = a.pc left join t_pd d on d.kd_pd = c.kd_pd"
             + " left join t_pw w on w.kd_pw = d.kd_pw left join t_desa ds on ds.id = a.desa"
             + " where a.deleted_at is null";
@@ -211,7 +211,7 @@ public class UserService {
                 rs.getString("alamat"), rs.getString("kd_pw"), rs.getString("nama_pw"), rs.getString("kd_pd"),
                 rs.getString("nama_pd"), rs.getString("kd_pc"), rs.getString("nama_pc"), rs.getString("pj"),
                 rs.getString("nama_pj"), rs.getInt("email_confirm") == 1, rs.getInt("status_aktif") == 1,
-                List.copyOf(roles.getOrDefault(rs.getString("id_login"), List.of())));
+                List.copyOf(roles.getOrDefault(rs.getString("id_login"), List.of())), rs.getString("foto"));
         return jdbc.query(sql, baris, isi);
     }
 
