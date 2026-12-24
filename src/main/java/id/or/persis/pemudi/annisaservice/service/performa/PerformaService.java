@@ -205,6 +205,44 @@ public class PerformaService {
         return k;
     }
 
+    // ------------------------------------------------------------------ hitung ulang
+
+    /** Hasil hitung ulang poin satu tingkat. */
+    public record HasilHitungUlang(String tingkat, int diperiksa, int diperbarui) {
+    }
+
+    /**
+     * Hitung ulang total_point & point_* semua survei satu tingkat dari jawaban tersimpan, mis. setelah tabel poin
+     * diubah (port performa:hitung-poin / PoinPerforma::hitungUlangSemua). Hanya baris yang poinnya berubah yang ditulis.
+     */
+    @Transactional
+    public HasilHitungUlang hitungUlang(Jwt jwt, TingkatPerforma t) {
+        Akses.wajib(jwt, "performa.hitung_ulang");
+        List<String> kolomPoin = new ArrayList<>(List.of("total_point"));
+        soal.kategori().forEach(k -> kolomPoin.add("point_" + k.kode()));
+        String sql = "select kd, " + String.join(", ", kolomPoin) + ", " + String.join(", ", soal.kolomJawaban())
+                + " from " + t.tabel() + " order by kd";
+        List<Map<String, Object>> baris = jdbc.queryForList(sql);
+        String ubah = "update " + t.tabel() + " set " + kolomPoin.stream().map(k -> k + " = ?").collect(Collectors.joining(", "))
+                + " where kd = ?";
+        int diperbarui = 0;
+        for (Map<String, Object> r : baris) {
+            Map<String, Integer> poin = soal.hitung(jawabanDari(r));
+            List<Object> baru = new ArrayList<>();
+            baru.add(poin.values().stream().mapToInt(Integer::intValue).sum());
+            soal.kategori().forEach(k -> baru.add(poin.getOrDefault(k.kode(), 0)));
+            List<Object> lama = kolomPoin.stream().map(k -> (Object) angka(r.get(k))).toList();
+            if (!lama.equals(baru)) {
+                List<Object> arg = new ArrayList<>(baru);
+                arg.add(r.get("kd"));
+                jdbc.update(ubah, arg.toArray());
+                diperbarui++;
+            }
+        }
+        log.info("Hitung ulang poin performa {}: {} diperiksa, {} diperbarui oleh {}", t.kode, baris.size(), diperbarui, jwt.getSubject());
+        return new HasilHitungUlang(t.kode, baris.size(), diperbarui);
+    }
+
     // ------------------------------------------------------------------ validasi
 
     Unit unit(TingkatPerforma t, PerformaRequest req) {

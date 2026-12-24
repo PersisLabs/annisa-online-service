@@ -48,6 +48,15 @@ public class PerformaController {
 
     private final PerformaService service;
 
+    @PostMapping("/hitung-ulang")
+    @Operation(summary = "Hitung ulang poin semua survei IPJ tingkat ini dari jawaban tersimpan (superadmin)")
+    public ResponseEntity<BaseResponse<PerformaService.HasilHitungUlang>> hitungUlang(@PathVariable String tingkat,
+                                                                                      @AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        PerformaService.HasilHitungUlang data = service.hitungUlang(jwt, TingkatPerforma.dari(tingkat));
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Poin " + data.diperbarui() + " survei diperbarui.", data));
+    }
+
     @GetMapping("/soal")
     @Operation(summary = "Kuesioner IPJ: kategori, soal, pilihan & poin maksimal")
     public ResponseEntity<BaseResponse<SoalDto>> soal(@PathVariable String tingkat, @AuthenticationPrincipal Jwt jwt) {

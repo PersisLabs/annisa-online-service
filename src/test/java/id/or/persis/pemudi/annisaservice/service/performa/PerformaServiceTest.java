@@ -198,4 +198,35 @@ class PerformaServiceTest {
         assertThatThrownBy(() -> service.wilayah(TingkatPerforma.PC, r))
                 .hasMessageContaining("Kota/kabupaten wajib diisi");
     }
+
+    @Test
+    void hitungUlangHanyaSuperadmin() {
+        assertThatThrownBy(() -> service.hitungUlang(jwt(List.of("admin_pw"), List.of("indexperformapw.update")), TingkatPerforma.PW))
+                .isInstanceOf(BusinessException.class).satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void hitungUlangMemperbaruiHanyaPoinYangBerubah() {
+        Map<String, String> jawaban = new HashMap<>();
+        soal.soal().forEach(x -> jawaban.put(x.kode(), x.pilihan().stream().max((a, b) -> Integer.compare(a.poin(), b.poin())).orElseThrow().label()));
+        Map<String, Integer> poin = soal.hitung(jawaban);
+        int total = poin.values().stream().mapToInt(Integer::intValue).sum();
+
+        Map<String, Object> sesuai = new HashMap<>(jawaban);
+        sesuai.put("kd", 1L);
+        sesuai.put("total_point", total);
+        poin.forEach((k, v) -> sesuai.put("point_" + k, v));
+        Map<String, Object> usang = new HashMap<>(sesuai);
+        usang.put("kd", 2L);
+        usang.put("total_point", 3);
+
+        when(jdbc.queryForList(anyString())).thenReturn(List.of(sesuai, usang));
+        PerformaService.HasilHitungUlang h = service.hitungUlang(jwt(List.of("superadmin"), List.of()), TingkatPerforma.PD);
+
+        assertThat(h.tingkat()).isEqualTo("pd");
+        assertThat(h.diperiksa()).isEqualTo(2);
+        assertThat(h.diperbarui()).isEqualTo(1);
+        verify(jdbc).update(org.mockito.ArgumentMatchers.startsWith("update t_performa_pd set total_point = ?"), any(Object[].class));
+    }
 }
