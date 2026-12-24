@@ -115,6 +115,27 @@ public class NotifikasiAcara {
         kirim(j, p, "Batas Waktu Pembayaran " + info.getNama() + " Terlewat (" + p.registrationId() + ")", "Batas Waktu Pembayaran Terlewat", isi);
     }
 
+    /** E-syahadah lewat email berlampiran PDF; true bila terkirim. */
+    public boolean esyahadah(JenisAcara j, Peserta p, String nama, byte[] pdf) {
+        if (!ada(p.email())) {
+            return false;
+        }
+        AcaraProperties.Info info = props.info(j);
+        try {
+            String isi = "<p>Bismillahirrahmanirrahim,<br>Assalamu'alaikum warahmatullahi wabarakatuh,</p><p>Yth. <b>" + h(nama) + "</b>.</p>"
+                    + "<p>Jazakillahu khairan atas kehadiran Anda pada " + h(info.getNama()) + " Grand Launching Muktamar XIII Pemudi PERSIS.</p>"
+                    + acaraHtml(info) + "<p>Sebagai tanda partisipasi, bersama email ini kami lampirkan e-syahadah (sertifikat) Anda dalam format PDF. "
+                    + "Silakan diunduh dan disimpan.</p><p>Semoga ilmu yang didapat bermanfaat dan menjadi bekal untuk menjadi perempuan yang berdaya dan bermakna.</p>"
+                    + "<p>Wassalamu'alaikum warahmatullahi wabarakatuh.<br><b>Admin PP Pemudi PERSIS</b></p>";
+            mail.sendHtmlEmailWithAttachment(p.email().trim(), "E-Syahadah " + info.getNama() + " — " + nama, AjuanService.bingkai(isi),
+                    "e-syahadah-" + j.slug + "-" + p.registrationId() + ".pdf", pdf, "application/pdf");
+            return true;
+        } catch (Exception e) {
+            log.error("Email e-syahadah {} {} gagal: {}", j.slug, p.registrationId(), e.getMessage());
+            return false;
+        }
+    }
+
     /** Teks WhatsApp (format *tebal*) juga dipakai untuk email dengan konversi sederhana ke HTML. */
     private void kirim(JenisAcara j, Peserta p, String subjek, String judulWa, String isi) {
         AcaraProperties.Info info = props.info(j);

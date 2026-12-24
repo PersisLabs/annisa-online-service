@@ -141,6 +141,8 @@ annisa:
       waktu: "Ahad, 11 Oktober 2026, Pukul 13.00–15.00 WIB"
       tempat: Aula Balai Kota Bandung
       emoji: "🩺"
+      # Templat sertifikat memuat tanda tangan pengurus, jadi tidak disimpan di repo.
+      templat-syahadah: ${SEMINAR_TEMPLAT_SYAHADAH:https://annisaonline.id/images/muktamar/seminar_kesehatan.png}
     talkshow:
       kuota: ${TALKSHOW_KUOTA:300}
       kuota-cadangan: ${TALKSHOW_KUOTA_CADANGAN:50}

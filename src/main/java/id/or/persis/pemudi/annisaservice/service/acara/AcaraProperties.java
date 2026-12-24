@@ -43,5 +43,7 @@ public class AcaraProperties {
         private String waktu = "";
         private String tempat = "";
         private String emoji = "";
+        /** URL templat e-syahadah (PNG/JPG 4500 px, kotak nama seperti templat seminar lama); kosong = tidak ada e-syahadah. */
+        private String templatSyahadah = "";
     }
 }
