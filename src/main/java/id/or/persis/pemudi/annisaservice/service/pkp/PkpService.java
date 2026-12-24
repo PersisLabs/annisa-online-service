@@ -65,7 +65,7 @@ public class PkpService {
         return """
             select p.id, p.npa, c.nama_lengkap, c.email, c.no_telpon, p.lokasi, cast(p.tanggal_pkp as char) tanggal,
                    %s tanggal_selesai, p.status, %s, c.pw, w.nama_pw, c.pd, d.nama_pd, c.pc, pc.nama_pc,
-                   cast(p.created_at as char) dibuat
+                   cast(p.created_at as char) dibuat, c.foto
             from %s p
                      join t_anggota c on c.npa = p.npa and c.deleted_at is null
                      left join t_pw w on w.kd_pw = c.pw
@@ -306,7 +306,7 @@ public class PkpService {
                 tanggalTeks(r.get("tanggal_selesai")), teks(r.get("status")), nilai,
                 kelulusan(new ArrayList<>(nilai.values())), teks(r.get("pw")), teks(r.get("nama_pw")), teks(r.get("pd")),
                 teks(r.get("nama_pd")), teks(r.get("pc")), teks(r.get("nama_pc")), teks(r.get("dibuat")),
-                j.tam ? berkas : null);
+                j.tam ? berkas : null, teks(r.get("foto")));
     }
 
     private static long id(Map<String, Object> r) {

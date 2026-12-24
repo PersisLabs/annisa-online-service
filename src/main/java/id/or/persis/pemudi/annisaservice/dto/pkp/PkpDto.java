@@ -16,12 +16,12 @@ import java.util.Map;
 
 /**
  * Peserta PKP / TAM. Nilai berkunci camelCase (mis. kepemimpinan, teamBuilding) bernilai A–D atau null.
- * Kelulusan: LULUS, TIDAK_LULUS, atau BELUM bila ada nilai yang kosong.
+ * Kelulusan: LULUS, TIDAK_LULUS, atau BELUM bila ada nilai yang kosong. foto: nama berkas foto anggota (default.png = bawaan).
  */
 public record PkpDto(long id, String npa, String nama, String email, String noTelpon, String lokasi, String tanggal,
                      String tanggalSelesai, String status, Map<String, String> nilai, String kelulusan, String pw,
                      String namaPw, String pd, String namaPd, String pc, String namaPc, String tanggalDaftar,
-                     List<Berkas> berkas) {
+                     List<Berkas> berkas, String foto) {
 
     public record Berkas(long id, String jenis, String nama) {
     }

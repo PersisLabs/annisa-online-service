@@ -96,6 +96,14 @@ class PkpServiceTest {
                 .doesNotContain("dasar_manajemen");
         String tam = PkpService.sqlPilih(JenisPkp.PKP2);
         assertThat(tam).contains("from t_pkp2 p").contains("p.eksplorasi_minat_bakat").contains("p.tanggal_pkp_end");
+        assertThat(pkp).contains("c.foto");
+    }
+
+    @Test
+    void dtoMenyertakanFotoAnggota() {
+        Map<String, Object> r = peserta(8, "INIT");
+        r.put("foto", "FULANAH_01012026_101010.jpg");
+        assertThat(PkpService.dto(JenisPkp.PKP1, r, List.of()).foto()).isEqualTo("FULANAH_01012026_101010.jpg");
     }
 
     @Test
