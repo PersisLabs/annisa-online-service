@@ -5,6 +5,7 @@ import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
 import id.or.persis.pemudi.annisaservice.dto.caang.ApprovalHasilDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
@@ -17,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 import java.time.LocalDate;
 import java.time.Year;
@@ -61,6 +63,8 @@ class CaangServiceTest {
     MailService mailService;
     @Mock
     EsyahadahService esyahadahService;
+    @Mock
+    StorageService storage;
 
     private CaangService service;
 
@@ -71,7 +75,7 @@ class CaangServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CaangService(jdbc, cakupanAnggota, whatsAppService, whatsAppConfig, mailService, esyahadahService);
+        service = new CaangService(jdbc, cakupanAnggota, whatsAppService, whatsAppConfig, mailService, esyahadahService, storage);
     }
 
     private static Jwt jwt(List<String> permissions) {
@@ -111,6 +115,22 @@ class CaangServiceTest {
         assertThat(service.kunciFoto(j, JenisCalon.CAANG, 8L)).isNull();
         assertThat(service.kunciFoto(j, JenisCalon.CAANG, 9L)).isNull();
         assertThatThrownBy(() -> service.kunciFoto(jwt(List.of()), JenisCalon.CAANG, 7L)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void fotoCaangDisalinKeFolderAnggotaDenganCadanganPraMaruf() {
+        when(storage.downloadFile("images/caang/CAANG_A.jpg")).thenReturn(new byte[]{1});
+        service.salinFotoKeAnggota("CAANG_A.jpg");
+        verify(storage).simpan("images/anggota/CAANG_A.jpg", new byte[]{1}, "image/jpeg");
+
+        when(storage.downloadFile("images/caang/MUH_B.png")).thenThrow(NoSuchKeyException.builder().message("x").build());
+        when(storage.downloadFile("images/muhadoroh/MUH_B.png")).thenReturn(new byte[]{2});
+        service.salinFotoKeAnggota("MUH_B.png");
+        verify(storage).simpan("images/anggota/MUH_B.png", new byte[]{2}, "image/png");
+
+        service.salinFotoKeAnggota("default.png");
+        service.salinFotoKeAnggota(null);
+        verify(storage, never()).downloadFile("images/caang/default.png");
     }
 
     @Test

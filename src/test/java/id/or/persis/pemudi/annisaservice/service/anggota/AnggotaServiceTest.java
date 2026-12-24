@@ -39,6 +39,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -47,6 +49,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.endsWith;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -164,6 +168,32 @@ class AnggotaServiceTest {
             assertThat(be.getHttpStatus()).isEqualTo(status);
             assertThat(be.getMessage()).contains(pesan);
         });
+    }
+
+    @Test
+    void fotoDibacaDariPathLaravelDenganCadanganFolderWilayahLama() {
+        Anggota a = anggota("a1", "24.0001", "PC002");
+        a.setFoto("anggota_Fulanah_01012026_101010.png");
+        a.setNamaPj("An-Nur");
+        when(repo.findByNpaAndDeletedAtIsNull("24.0001")).thenReturn(Optional.of(a));
+        when(storageService.downloadFile("images/anggota/anggota_Fulanah_01012026_101010.png")).thenReturn(new byte[]{1});
+        assertThat((byte[]) service.downloadFotoAngotaByNpa("24.0001").get("data")).containsExactly(1);
+
+        when(storageService.downloadFile("images/anggota/anggota_Fulanah_01012026_101010.png"))
+                .thenThrow(NoSuchKeyException.builder().message("x").build());
+        when(storageService.downloadFile(endsWith("/An-Nur/anggota_Fulanah_01012026_101010.png"))).thenReturn(new byte[]{2});
+        assertThat((byte[]) service.downloadFotoAngotaByNpa("24.0001").get("data")).containsExactly(2);
+    }
+
+    @Test
+    void fotoYangTidakAdaMenjadi404BukanGalatServer() {
+        Anggota a = anggota("a1", "24.0001", "PC002");
+        a.setFoto("hilang.png");
+        when(repo.findByNpaAndDeletedAtIsNull("24.0001")).thenReturn(Optional.of(a));
+        when(storageService.downloadFile(anyString())).thenThrow(NoSuchKeyException.builder().message("x").build());
+        assertThatThrownBy(() -> service.downloadFotoAngotaByNpa("24.0001"))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(e -> assertThat(((BusinessException) e).getErrorCode()).isEqualTo("BERKAS_TIDAK_ADA"));
     }
 
     @Test

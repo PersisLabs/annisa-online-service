@@ -8,7 +8,9 @@ import id.or.persis.pemudi.annisaservice.dto.caang.CaangRequest;
 import id.or.persis.pemudi.annisaservice.dto.caang.KelulusanHasilDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
 import id.or.persis.pemudi.annisaservice.service.auth.CakupanResolver;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
@@ -106,6 +108,7 @@ public class CaangService {
     private final WhatsAppConfig whatsAppConfig;
     private final MailService mailService;
     private final EsyahadahService esyahadahService;
+    private final StorageService storage;
 
     // ------------------------------------------------------------------ baca
 
@@ -264,6 +267,8 @@ public class CaangService {
         String idAnggota = UUID.randomUUID().toString().replace("-", "");
         sisipAnggota(r, idAnggota, npa, jwt.getSubject());
         salinRiwayat(id, idAnggota, jwt.getSubject());
+        String foto = teks(r.get("foto"));
+        setelahCommit(() -> salinFotoKeAnggota(foto));
         Timestamp now = Timestamp.valueOf(LocalDateTime.now());
         jdbc.update("update t_caang set status_kelulusan = 'LULUS', last_updated = ?, deleted_at = ? where id_caang = ?", now, now, id);
         log.info("Caang {} lulus menjadi anggota {} (NPA {}) oleh {}", id, idAnggota, npa, jwt.getSubject());
@@ -651,6 +656,26 @@ public class CaangService {
         return "_Bismillahirrahmaanirrahiim_,\n\nAssalamu'alaikum ukhti *" + nama + "*,\n\n"
                 + "Mohon maaf, Anti dinyatakan *TIDAK LULUS* sebagai Calon Anggota Pemudi PERSIS.\n\n"
                 + "Jazakillahu khairan,\n\n*Admin Annisa Online*\n*SISTEM INFORMASI ADMINISTRASI PEMUDI PERSIS*";
+    }
+
+    /**
+     * Seperti Laravel (ApprovalCaangProcessor::transferFotoCaangToAnggota): salin foto caang ke images/anggota/,
+     * cadangan dari folder pra ma'ruf. Berkas asal dibiarkan; kegagalan hanya dicatat (foto bawaan tetap tampil di FE).
+     */
+    void salinFotoKeAnggota(String foto) {
+        if (foto == null || foto.isBlank() || FOTO_DEFAULT.equals(foto) || foto.length() > 100 || foto.contains("/")) {
+            return;
+        }
+        for (JenisCalon asal : List.of(JenisCalon.CAANG, JenisCalon.MUHADLOROH)) {
+            String kunci = PendaftaranCalonService.folderFoto(asal) + foto;
+            try {
+                BerkasS3.simpan(storage, "images/anggota/" + foto, BerkasS3.ambil(storage, kunci), BerkasS3.tipeKonten(foto));
+                log.info("Foto {} disalin dari {} ke images/anggota/", foto, kunci);
+                return;
+            } catch (BusinessException e) {
+                log.warn("Foto {} gagal disalin dari {}: {}", foto, kunci, e.getMessage());
+            }
+        }
     }
 
     /** Jalankan setelah transaksi berhasil di-commit, agar pesan tidak terkirim untuk data yang batal tersimpan. */

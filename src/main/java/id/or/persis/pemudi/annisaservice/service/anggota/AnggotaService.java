@@ -32,6 +32,7 @@ import id.or.persis.pemudi.annisaservice.repository.anggota.AnggotaRepository;
 import id.or.persis.pemudi.annisaservice.request.CheckAnggotaRequest;
 import id.or.persis.pemudi.annisaservice.request.SendEmailAnggotaRequest;
 import id.or.persis.pemudi.annisaservice.service.HelperUtilService;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.CabangService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.DaerahService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.WilayahService;
@@ -327,7 +328,7 @@ public class AnggotaService {
     public Map<String, Object> downloadFotoAngotaByNpa(String npa) {
         Anggota anggota = cariAktifByNpa(npa);
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put(DATA, storageService.downloadFile(lokasiFoto(anggota)));
+        result.put(DATA, ambilFoto(anggota));
         result.put(FILE_NAME, anggota.getFoto());
         return result;
     }
@@ -338,24 +339,39 @@ public class AnggotaService {
                 .concat(LocalDateTime.now().format(DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss")))
                 .concat(".")
                 .concat(Objects.requireNonNull(StringUtils.getFilenameExtension(file.getOriginalFilename())));
-        storageService.uploadFile(file, folderFoto(anggota).concat(fileName));
+        storageService.uploadFile(file, BASE_PREFIX_IMAGE_ANGGOTA.concat(fileName));
         anggota.setFoto(fileName);
         return anggota;
     }
 
-    private static String lokasiFoto(Anggota a) {
-        if (a.getFoto() == null || FOTO_DEFAULT.equals(a.getFoto())) {
+    /** Lokasi foto seperti aplikasi Laravel & modul lain: {@code images/anggota/<foto>}. */
+    static String lokasiFoto(Anggota a) {
+        if (a.getFoto() == null || a.getFoto().isBlank() || FOTO_DEFAULT.equals(a.getFoto())) {
             return "static/" + FOTO_DEFAULT;
         }
-        return folderFoto(a).concat(a.getFoto());
+        return BASE_PREFIX_IMAGE_ANGGOTA.concat(a.getFoto());
     }
 
-    private static String folderFoto(Anggota a) {
+    /** Folder per wilayah warisan annisa-service lama; hanya dipakai sebagai cadangan saat membaca. */
+    static String lokasiFotoLama(Anggota a) {
         return BASE_PREFIX_IMAGE_ANGGOTA
                 + bagian(a.getPw() != null ? a.getPw().getNamaWilayah() : null) + "/"
                 + bagian(a.getPd() != null ? a.getPd().getNamaPd() : null) + "/"
                 + bagian(a.getPc() != null ? a.getPc().getNamaPc() : null) + "/"
-                + bagian(a.getNamaPj()) + "/";
+                + bagian(a.getNamaPj()) + "/" + a.getFoto();
+    }
+
+    /** Isi foto; berkas yang tidak ada di penyimpanan → 404, penyimpanan bermasalah → 503. */
+    private byte[] ambilFoto(Anggota a) {
+        String kunci = lokasiFoto(a);
+        try {
+            return BerkasS3.ambil(storageService, kunci);
+        } catch (BusinessException e) {
+            if (kunci.startsWith("static/") || !"BERKAS_TIDAK_ADA".equals(e.getErrorCode())) {
+                throw e;
+            }
+            return BerkasS3.ambil(storageService, lokasiFotoLama(a));
+        }
     }
 
     private static String bagian(String s) {
