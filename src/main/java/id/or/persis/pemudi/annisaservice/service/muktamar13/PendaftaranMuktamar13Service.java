@@ -255,23 +255,30 @@ public class PendaftaranMuktamar13Service {
             case TiketMuktamar13.PENGGEMBIRA -> jdbc.query("select * from " + PENGGEMBIRA + " where kode_tiket = ?", (rs, i) -> new Muktamar13Dto.Tiket(
                     k, "penggembira", ANGGOTA.equals(rs.getString("kategori")) ? "Anggota" : "Simpatisan", rs.getString("nama_lengkap"),
                     rs.getString("npa"), null, rs.getString("nama_pc"), rs.getString("nama_pd"), rs.getString("nama_pw"), waktu, tempat,
-                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null, null, null, false), k);
+                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null, null, null, false, null, null), k);
             case TiketMuktamar13.UNDANGAN -> jdbc.query("select * from " + UNDANGAN + " where kode_tiket = ?", (rs, i) -> new Muktamar13Dto.Tiket(
                     k, "undangan", OTONOM.equals(rs.getString("kategori")) ? "Otonom" : "Umum", rs.getString("nama_lengkap"),
                     rs.getString("npa_niat"), rs.getString("delegasi"), null, null, null, waktu, tempat,
-                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null, null, null, false), k);
+                    wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null, null, null, false, null, null), k);
             case TiketMuktamar13.PANITIA -> jdbc.query("select * from " + PanitiaMuktamar13Service.PANITIA + " where kode_tiket = ?", (rs, i) -> {
                 boolean nonPemudi = PanitiaMuktamar13Service.NON_PEMUDI.equals(rs.getString("kategori"));
                 return new Muktamar13Dto.Tiket(k, "panitia", PanitiaMuktamar13Service.labelKategori(rs.getString("kategori")),
                         rs.getString("nama_lengkap"), nonPemudi ? rs.getString("npa_niat") : rs.getString("npa"), null, rs.getString("nama_pc"),
                         rs.getString("nama_pd"), rs.getString("nama_pw"), waktu, tempat, wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k),
-                        PanitiaMuktamar13Service.labelBagian(rs.getString("bagian")), null, null, true);
+                        PanitiaMuktamar13Service.labelBagian(rs.getString("bagian")), null, null, true, null, null);
             }, k);
             case TiketMuktamar13.TASYKIL_LHK -> jdbc.query("select * from " + TasykilLhkMuktamar13Service.TASYKIL + " where kode_tiket = ?", (rs, i) ->
                     new Muktamar13Dto.Tiket(k, "tasykil-lhk", TasykilLhkMuktamar13Service.labelKategori(rs.getString("kategori")),
                             rs.getString("nama_lengkap"), rs.getString("npa"), null, rs.getString("nama_pc"), rs.getString("nama_pd"),
                             rs.getString("nama_pw"), waktu, tempat, wib(rs.getTimestamp("checked_in_at")), tiket.urlCheckin(k), null,
-                            rs.getString("nama_lhk"), rs.getString("amanah"), false), k);
+                            rs.getString("nama_lhk"), rs.getString("amanah"), false, null, null), k);
+            case TiketMuktamar13.PESERTA, TiketMuktamar13.PENINJAU -> jdbc.query("select * from " + PesertaMuktamar13Service.PESERTA
+                    + " where kode_tiket = ?", (rs, i) -> new Muktamar13Dto.Tiket(k, rs.getString("status"),
+                    PesertaMuktamar13Service.labelStatus(rs.getString("status")), rs.getString("nama_lengkap"), rs.getString("npa"), null,
+                    rs.getString("nama_pc"), rs.getString("nama_pd"), rs.getString("nama_pw"), waktu, tempat, wib(rs.getTimestamp("checked_in_at")),
+                    tiket.urlCheckin(k), null, null, null, true, PesertaMuktamar13Service.labelKomisi(rs.getString("komisi")),
+                    PesertaMuktamar13Service.labelUtusan(rs.getString("utusan"), rs.getString("nama_pw"), rs.getString("nama_pd"),
+                            rs.getString("nama_pc"))), k);
             default -> List.of();
         };
         if (l.isEmpty()) {

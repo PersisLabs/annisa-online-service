@@ -7,6 +7,7 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import id.or.persis.pemudi.annisaservice.service.acara.ETiketPdf;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -29,6 +30,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Created by IntelliJ IDEA.
@@ -92,6 +95,47 @@ public final class NameTagMuktamar13Pdf {
             return out.toByteArray();
         } catch (IOException | WriterException e) {
             throw new IllegalStateException("Name tag gagal dibuat: " + e.getMessage(), e);
+        }
+    }
+
+    /** Sampai PER_PDF kartu satu PDF ({dasar}.pdf), lebih dari itu ZIP berisi PDF per PER_PDF kartu ({dasar}.zip). */
+    public static BerkasS3.Unduhan paket(List<Kartu> semua, String dasar) {
+        if (semua.size() <= PER_PDF) {
+            return new BerkasS3.Unduhan(dasar + ".pdf", "application/pdf", buat(semua));
+        }
+        int lebar = String.valueOf(semua.size()).length();
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream(); ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (int dari = 0; dari < semua.size(); dari += PER_PDF) {
+                List<Kartu> kelompok = semua.subList(dari, Math.min(semua.size(), dari + PER_PDF));
+                zip.putNextEntry(new ZipEntry("name-tag-" + nol(dari + 1, lebar) + "-" + nol(dari + kelompok.size(), lebar) + ".pdf"));
+                zip.write(buat(kelompok));
+                zip.closeEntry();
+            }
+            zip.finish();
+            return new BerkasS3.Unduhan(dasar + ".zip", "application/zip", out.toByteArray());
+        } catch (IOException e) {
+            throw new IllegalStateException("Name tag gagal dibuat: " + e.getMessage(), e);
+        }
+    }
+
+    private static String nol(int n, int lebar) {
+        return String.format("%0" + lebar + "d", n);
+    }
+
+    /** Ukuran asli foto bila terlalu kecil untuk dicetak jelas (perlu diperbesar lebih dari 1,5×), selain itu null. */
+    public static int[] fotoTerlaluKecil(byte[] isi) {
+        if (isi == null || isi.length == 0) {
+            return null;
+        }
+        try {
+            BufferedImage img = ImageIO.read(new ByteArrayInputStream(isi));
+            if (img == null || img.getWidth() == 0 || img.getHeight() == 0) {
+                return null;
+            }
+            double perbesar = Math.max(401.0 / img.getWidth(), 534.0 / img.getHeight());
+            return perbesar > 1.5 ? new int[]{img.getWidth(), img.getHeight()} : null;
+        } catch (IOException e) {
+            return null;
         }
     }
 

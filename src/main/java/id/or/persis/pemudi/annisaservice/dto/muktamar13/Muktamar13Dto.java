@@ -42,7 +42,7 @@ public final class Muktamar13Dto {
     /** jenis: penggembira / undangan / panitia / tasykil-lhk. kartu: punya name tag PDF (panitia). */
     public record Tiket(String kode, String jenis, String kategori, String nama, String npa, String delegasi, String pc, String pd,
                         String pw, String waktu, String tempat, String checkedInAt, String urlCheckin, String bagian, String lhk,
-                        String amanah, boolean kartu) {
+                        String amanah, boolean kartu, String komisi, String utusan) {
     }
 
     public record Opsi(String value, String label) {

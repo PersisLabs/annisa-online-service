@@ -134,7 +134,7 @@ class PendaftaranMuktamar13ServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void tiketKodeTakDikenalTidakMenyentuhDb() {
-        assertThatThrownBy(() -> service.tiket("PS123456", "1.1.1.1"))
+        assertThatThrownBy(() -> service.tiket("ZZ123456", "1.1.1.1"))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND));
         assertThatThrownBy(() -> service.tiket("'; drop", "1.1.1.1")).isInstanceOf(BusinessException.class);
         verify(jdbc, never()).query(anyString(), any(RowMapper.class), any(Object[].class));

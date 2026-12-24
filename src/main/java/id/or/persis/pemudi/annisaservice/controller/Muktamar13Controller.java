@@ -7,6 +7,8 @@ import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.KelompokMuktamar13Service;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.PanitiaMuktamar13Service;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.PendaftaranMuktamar13Service;
+import id.or.persis.pemudi.annisaservice.service.muktamar13.PesertaMuktamar13Service;
+import id.or.persis.pemudi.annisaservice.service.muktamar13.TiketMuktamar13;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.TasykilLhkMuktamar13Service;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -57,6 +59,7 @@ public class Muktamar13Controller {
     private final KelompokMuktamar13Service kelompok;
     private final PanitiaMuktamar13Service panitia;
     private final TasykilLhkMuktamar13Service tasykil;
+    private final PesertaMuktamar13Service peserta;
 
     // ------------------------------------------------------------------ publik
 
@@ -116,9 +119,12 @@ public class Muktamar13Controller {
     }
 
     @GetMapping(PUBLIK + "/tiket/{kode}/kartu")
-    @Operation(summary = "Name tag PDF dari halaman e-tiket (panitia)")
+    @Operation(summary = "Name tag PDF dari halaman e-tiket (panitia, peserta, peninjau)")
     public ResponseEntity<byte[]> kartu(@PathVariable String kode, HttpServletRequest http) {
-        return unduh(panitia.kartu(kode, PendaftaranPublikController.ip(http)), true);
+        String k = TiketMuktamar13.rapikan(kode);
+        String ip = PendaftaranPublikController.ip(http);
+        boolean utusan = k != null && (k.startsWith(TiketMuktamar13.PESERTA) || k.startsWith(TiketMuktamar13.PENINJAU));
+        return unduh(utusan ? peserta.kartu(k, ip) : panitia.kartu(kode, ip), true);
     }
 
     @GetMapping(PUBLIK + "/panitia")
@@ -286,23 +292,23 @@ public class Muktamar13Controller {
         return ok(start, "Data Tasykil LHK berhasil dihapus.", null);
     }
 
-    private static ResponseEntity<byte[]> unduh(BerkasS3.Unduhan u, boolean inline) {
+    static ResponseEntity<byte[]> unduh(BerkasS3.Unduhan u, boolean inline) {
         ContentDisposition cd = (inline ? ContentDisposition.inline() : ContentDisposition.attachment()).filename(u.nama()).build();
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(u.tipe())).header(HttpHeaders.CONTENT_DISPOSITION, cd.toString()).body(u.isi());
     }
 
-    private static ResponseEntity<byte[]> berkas(String awalan, byte[] isi) {
+    static ResponseEntity<byte[]> berkas(String awalan, byte[] isi) {
         String nama = awalan + "-" + LocalDateTime.now(ZoneId.of("Asia/Jakarta")).format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".xlsx";
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(XLSX))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nama).build().toString()).body(isi);
     }
 
-    private static <T> ResponseEntity<BaseResponse<T>> dibuat(long start, T data) {
+    static <T> ResponseEntity<BaseResponse<T>> dibuat(long start, T data) {
         String pesan = data instanceof Muktamar13Dto.Hasil h ? h.pesan() : "Created";
         return ResponseEntity.status(HttpStatus.CREATED).body(ResponseBuilder.buildResponse(HttpStatus.CREATED, lama(start), pesan, data));
     }
 
-    private static <T> ResponseEntity<BaseResponse<T>> ok(long start, String pesan, T data) {
+    static <T> ResponseEntity<BaseResponse<T>> ok(long start, String pesan, T data) {
         return ResponseEntity.ok(ResponseBuilder.buildResponse(HttpStatus.OK, lama(start), pesan, data));
     }
 

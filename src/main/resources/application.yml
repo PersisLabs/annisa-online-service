@@ -167,6 +167,7 @@ annisa:
     tempat: "Hotel Sunshine Soreang, Kab. Bandung"
     kuota-penggembira: ${MUKTAMAR13_KUOTA_PENGGEMBIRA:300}
     kuota-tasykil-lhk: ${MUKTAMAR13_KUOTA_TASYKIL_LHK:28}
+    grup-wa: ${MUKTAMAR13_GRUP_WA:}
   funwalk:
     # Kosong = tidak dipakai (pemberitahuan admin tidak dikirim; jersey "akan diinformasikan kemudian").
     admin-wa: ${FUNWALK_ADMIN_WA_NUMBER:}

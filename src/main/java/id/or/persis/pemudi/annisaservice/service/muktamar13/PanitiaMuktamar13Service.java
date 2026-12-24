@@ -16,8 +16,6 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -29,8 +27,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import static id.or.persis.pemudi.annisaservice.service.muktamar13.PendaftaranMuktamar13Service.EMAIL;
 import static id.or.persis.pemudi.annisaservice.service.muktamar13.PendaftaranMuktamar13Service.HP;
@@ -296,23 +292,7 @@ public class PanitiaMuktamar13Service {
         }
         String dasar = "name-tag-panitia-muktamar13" + (f.bagian() == null ? "" : "-" + f.bagian().toLowerCase(Locale.ROOT))
                 + (f.hadir() == null ? "" : "-" + f.hadir() + "-hadir");
-        if (semua.size() <= NameTagMuktamar13Pdf.PER_PDF) {
-            return new BerkasS3.Unduhan(dasar + ".pdf", "application/pdf", NameTagMuktamar13Pdf.buat(semua.stream().map(this::kartu).toList()));
-        }
-        int lebarNomor = String.valueOf(semua.size()).length();
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream(); ZipOutputStream zip = new ZipOutputStream(out)) {
-            for (int dari = 0; dari < semua.size(); dari += NameTagMuktamar13Pdf.PER_PDF) {
-                List<Map<String, Object>> kelompok = semua.subList(dari, Math.min(semua.size(), dari + NameTagMuktamar13Pdf.PER_PDF));
-                String nama = "name-tag-" + nol(dari + 1, lebarNomor) + "-" + nol(dari + kelompok.size(), lebarNomor) + ".pdf";
-                zip.putNextEntry(new ZipEntry(nama));
-                zip.write(NameTagMuktamar13Pdf.buat(kelompok.stream().map(this::kartu).toList()));
-                zip.closeEntry();
-            }
-            zip.finish();
-            return new BerkasS3.Unduhan(dasar + ".zip", "application/zip", out.toByteArray());
-        } catch (IOException e) {
-            throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "NAME_TAG_GAGAL", "Name tag gagal dibuat.");
-        }
+        return NameTagMuktamar13Pdf.paket(semua.stream().map(this::kartu).toList(), dasar);
     }
 
     /** Hapus panitia; foto unggahan Non-Pemudi ikut dihapus dari S3 (foto profil anggota tidak disentuh). */
@@ -404,7 +384,4 @@ public class PanitiaMuktamar13Service {
         return iso == null ? null : TANGGAL.format(Instant.parse(iso));
     }
 
-    private static String nol(int n, int lebar) {
-        return String.format("%0" + lebar + "d", n);
-    }
 }
