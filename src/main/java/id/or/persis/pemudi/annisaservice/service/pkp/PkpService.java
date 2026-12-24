@@ -173,20 +173,22 @@ public class PkpService {
 
     /** A=4, B=3, C=2, D=1; lulus bila rata-rata ≥ 2 dan tanpa D. BELUM bila ada nilai kosong/tidak dikenal. */
     /**
-     * e-Syahadah PKP (bukan TAM) terbit sekali saat peserta berstatus disetujui PP dan nilainya lengkap; email
+     * e-Syahadah PKP / TAM terbit sekali saat peserta berstatus disetujui PP dan nilainya lengkap; email
      * berlampiran PDF + WhatsApp hasil (lulus / belum lulus) dikirim setelah commit.
      */
     private void terbitkanSyahadah(JenisPkp j, Map<String, Object> r) {
-        if (j.tam || !"APPROVED_BY_PP".equals(teks(r.get("status")))) {
+        if (!"APPROVED_BY_PP".equals(teks(r.get("status")))) {
             return;
         }
+        JenisSyahadah js = j.tam ? JenisSyahadah.TAM : JenisSyahadah.PKP1;
         List<String> nilai = j.kolomNilai.values().stream().map(k -> teks(r.get(k))).toList();
         String ref = String.valueOf(id(r));
-        if ("BELUM".equals(kelulusan(nilai)) || esyahadahService.sudahTerbit(JenisSyahadah.PKP1, ref)) {
+        if ("BELUM".equals(kelulusan(nilai)) || esyahadahService.sudahTerbit(js, ref)) {
             return;
         }
-        long sid = esyahadahService.terbitkan(JenisSyahadah.PKP1, ref, null, null);
-        esyahadahService.kirimSetelahCommit(JenisSyahadah.PKP1, sid, true);
+        // Terbit sekaligus mencatat riwayat tafiq & level bila lulus; notifikasi setelah commit.
+        long sid = esyahadahService.terbitkan(js, ref, null, null);
+        esyahadahService.kirimSetelahCommit(js, sid, true);
     }
 
     public static String kelulusan(List<String> nilai) {

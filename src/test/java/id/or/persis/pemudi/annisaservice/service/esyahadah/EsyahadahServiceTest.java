@@ -139,6 +139,47 @@ class EsyahadahServiceTest {
     }
 
     @Test
+    void tamLulusMencatatRiwayatTafiqDanMenaikkanLevel() {
+        Map<String, Object> p = new HashMap<>(Map.of("id_anggota", "A1", "lokasi", "Aula Contoh",
+                "team_building", "A", "trainer_skill", "B", "eksplorasi_minat_bakat", "B", "diskusi", "C"));
+        p.put("mulai", java.sql.Date.valueOf("2026-12-01"));
+        p.put("selesai", java.sql.Date.valueOf("2026-12-03"));
+        when(jdbc.queryForList(contains("from t_pkp2 p join t_anggota c"), eq("7"))).thenReturn(List.of(p));
+        when(jdbc.queryForObject(contains("from t_anggota_tafiq"), eq(Integer.class), eq("A1"), eq("TAM"), eq(70L))).thenReturn(0);
+
+        service.catatTafiq(JenisSyahadah.TAM, "7", 70L);
+
+        verify(jdbc).update(contains("insert into t_anggota_tafiq"), eq("A1"), eq(java.sql.Date.valueOf("2026-12-01")),
+                eq(java.sql.Date.valueOf("2026-12-03")), eq("Aula Contoh"), eq(70L), eq("TAM"));
+        verify(jdbc).update(contains("update t_anggota set level_tafiq = greatest"), eq(3), eq("A1"));
+    }
+
+    @Test
+    void pkpTidakLulusTidakMengubahTafiq() {
+        Map<String, Object> p = new HashMap<>(Map.of("id_anggota", "A1", "lokasi", "Aula",
+                "kepemimpinan", "A", "manajemen_organisasi", "B", "teknik_menyelesaikan_masalah", "D"));
+        when(jdbc.queryForList(contains("from t_pkp1 p join t_anggota c"), eq("8"))).thenReturn(List.of(p));
+
+        service.catatTafiq(JenisSyahadah.PKP1, "8", 50L);
+
+        verify(jdbc, never()).update(contains("t_anggota_tafiq"), any(Object[].class));
+        verify(jdbc, never()).update(contains("update t_anggota set level_tafiq"), any(Object[].class));
+    }
+
+    @Test
+    void templatBelumAdaTidakMengirimEmailMaupunWhatsApp() {
+        Map<String, Object> r = syahadah(5, "21.0101");
+        r.putAll(Map.of("team_building", "A", "trainer_skill", "A", "eksplorasi_minat_bakat", "A", "diskusi", "A"));
+        when(jdbc.queryForList(contains("from t_esyahadah_pkp2 e"), eq(5L))).thenReturn(List.of(r));
+        when(pdf.buat(any())).thenThrow(new BusinessException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "LATAR_BELUM_ADA", "belum"));
+
+        assertThatThrownBy(() -> service.kirim(JenisSyahadah.TAM, 5L, true)).hasMessageContaining("belum");
+        org.mockito.Mockito.verifyNoInteractions(mailService, whatsAppService);
+        assertThat(EsyahadahService.subjek(JenisSyahadah.TAM, true)).isEqualTo("Selamat Anti Lulus TAM");
+        assertThat(EsyahadahService.pesanWa(JenisSyahadah.TAM, "Fulanah", "21.0101", true)).contains("Tadrib Al-Mudarrib (TAM)");
+    }
+
+    @Test
     void whatsAppTetapDikirimWalauEmailGagal() {
         when(jdbc.queryForList(contains("from t_esyahadah_pramaruf e"), eq(4L))).thenReturn(List.of(syahadah(4, null)));
         when(pdf.buat(any())).thenReturn(new byte[]{1});

@@ -21,7 +21,10 @@ public enum JenisSyahadah {
     PRAMARUF("t_esyahadah_pramaruf", "id_muhadloroh", "t_temp_last_no_urut_esyahadah_pramaruf", "id_muhadloroh",
             "ESyahadah_Pra-Maruf.jpg", "Pra Ma'ruf"),
     PKP1("t_esyahadah_pkp1", "id_pkp1", "t_temp_last_no_urut_esyahadah_pkp1", null,
-            "ESyahadah_PKP.jpg", "PKP");
+            "ESyahadah_PKP.jpg", "PKP"),
+    /** TAM (PKP 2). Latar resmi ESyahadah_TAM.jpg diunggah PP ke folder statis S3. */
+    TAM("t_esyahadah_pkp2", "id_pkp2", "t_temp_last_no_urut_esyahadah_pkp2", null,
+            "ESyahadah_TAM.jpg", "TAM");
 
     final String tabel;
     final String kolomRef;
@@ -38,6 +41,11 @@ public enum JenisSyahadah {
         this.kolomRefCounter = kolomRefCounter;
         this.latar = latar;
         this.label = label;
+    }
+
+    /** Jenis pelatihan kader (PKP / TAM): nomor urut saja, nilai, dan tempat/tanggal dari data pelatihan. */
+    public boolean pelatihan() {
+        return this == PKP1 || this == TAM;
     }
 
     /** Nama berkas PDF untuk unduhan/lampiran. */

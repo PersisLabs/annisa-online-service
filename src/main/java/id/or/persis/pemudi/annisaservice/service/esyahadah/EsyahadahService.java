@@ -85,7 +85,7 @@ public class EsyahadahService {
                 "select id from " + j.tabel + " where " + j.kolomRef + " = ? order by id desc limit 1", ref);
         if (!ada.isEmpty()) {
             long id = ((Number) ada.getFirst().get("id")).longValue();
-            if (j != JenisSyahadah.PKP1 && tanggal != null) {
+            if (!j.pelatihan() && tanggal != null) {
                 jdbc.update("update " + j.tabel + " set tempat_maruf = ?, tanggal_maruf = ?, tahun = ?, bulan = ?, updated_at = ? where id = ?",
                         tempat, tanggal.toString(), tanggal.getYear(), tanggal.getMonthValue(), now, id);
             }
@@ -93,8 +93,8 @@ public class EsyahadahService {
         }
         int nomor = nomorBerikutnya(j, ref);
         LocalDate t = tanggal == null ? LocalDate.now() : tanggal;
-        if (j == JenisSyahadah.PKP1) {
-            jdbc.update("insert into t_esyahadah_pkp1 (id_pkp1, tahun, bulan, no_urut, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
+        if (j.pelatihan()) {
+            jdbc.update("insert into " + j.tabel + " (" + j.kolomRef + ", tahun, bulan, no_urut, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
                     ref, LocalDate.now().getYear(), LocalDate.now().getMonthValue(), String.valueOf(nomor), now, now);
         } else {
             // Tanggal sebagai teks yyyy-MM-dd: tersimpan 00:00:00 tanpa geser zona waktu.
@@ -103,7 +103,46 @@ public class EsyahadahService {
         }
         long id = jdbc.queryForObject("select max(id) from " + j.tabel + " where " + j.kolomRef + " = ?", Long.class, ref);
         log.info("e-Syahadah {} no {} terbit untuk {}", j, nomor, ref);
+        if (j.pelatihan()) {
+            catatTafiq(j, ref, id);
+        }
         return id;
+    }
+
+    /**
+     * Peserta PKP/TAM yang LULUS: tambah riwayat pengaderan (t_anggota_tafiq) dan naikkan level tafiq anggota
+     * (PKP = 2, TAM = 3; tidak pernah turun), seperti ApprovalPkp*Processor Laravel. Belum/tidak lulus: tidak berubah.
+     */
+    void catatTafiq(JenisSyahadah j, String ref, long idEsyahadah) {
+        List<Map<String, Object>> rows = jdbc.queryForList("select c.id_anggota, p.lokasi, cast(p.tanggal_pkp as date) mulai, "
+                + (j == JenisSyahadah.TAM ? "cast(coalesce(p.tanggal_pkp_end, p.tanggal_pkp) as date)" : "cast(p.tanggal_pkp as date)")
+                + " selesai, " + String.join(", ", kolomNilai(j).stream().map(k -> "p." + k).toList())
+                + " from " + (j == JenisSyahadah.TAM ? "t_pkp2" : "t_pkp1") + " p join t_anggota c on c.npa = p.npa and c.deleted_at is null"
+                + " where p.id = ? and p.deleted_at is null", ref);
+        if (rows.isEmpty() || !lulusPelatihan(j, rows.getFirst())) {
+            return;
+        }
+        Map<String, Object> r = rows.getFirst();
+        String idAnggota = teks(r.get("id_anggota"));
+        String level = j == JenisSyahadah.TAM ? "TAM" : "PKP";
+        Integer ada = jdbc.queryForObject("select count(*) from t_anggota_tafiq where id_anggota = ? and level_tafiq = ? "
+                + "and id_esyahadah = ? and deleted_at is null", Integer.class, idAnggota, level, idEsyahadah);
+        if (ada == null || ada == 0) {
+            String lokasi = teks(r.get("lokasi"));
+            jdbc.update("insert into t_anggota_tafiq (id_anggota, tanggal_masuk, tanggal_selesai, lokasi, id_esyahadah, level_tafiq) "
+                    + "values (?, ?, ?, ?, ?, ?)", idAnggota, r.get("mulai"), r.get("selesai"),
+                    lokasi == null ? "-" : (lokasi.length() > 100 ? lokasi.substring(0, 100) : lokasi), idEsyahadah, level);
+        }
+        jdbc.update("update t_anggota set level_tafiq = greatest(coalesce(level_tafiq, 0), ?) where id_anggota = ?",
+                j == JenisSyahadah.TAM ? 3 : 2, idAnggota);
+        log.info("Tafiq {} dicatat untuk anggota {} (e-Syahadah #{})", level, idAnggota, idEsyahadah);
+    }
+
+    /** Kolom nilai pelatihan (urutan cetak di e-Syahadah). */
+    static List<String> kolomNilai(JenisSyahadah j) {
+        return j == JenisSyahadah.TAM
+                ? List.of("team_building", "trainer_skill", "eksplorasi_minat_bakat", "diskusi")
+                : List.of("kepemimpinan", "manajemen_organisasi", "teknik_menyelesaikan_masalah");
     }
 
     private int nomorBerikutnya(JenisSyahadah j, String ref) {
@@ -161,11 +200,12 @@ public class EsyahadahService {
         String npa = teks(r.get("npa"));
         String email = teks(r.get("email"));
         String telp = teks(r.get("no_telpon"));
-        boolean lulus = j != JenisSyahadah.PKP1 || lulusPkp(r);
+        boolean lulus = !j.pelatihan() || lulusPelatihan(j, r);
         RuntimeException gagalEmail = null;
         if (email != null && !email.isBlank()) {
+            // Templat belum/tidak tersedia: jangan kirim apa pun (WhatsApp menyebut e-Syahadah sudah dikirim ke email).
+            byte[] isi = pdf.buat(lembar(j, r));
             try {
-                byte[] isi = pdf.buat(lembar(j, r));
                 mailService.sendHtmlEmailWithAttachment(email.trim(), subjek(j, lulus),
                         AjuanService.bingkai(htmlEmail(j, nama, npa, lulus)), j.namaBerkas(nama), isi, "application/pdf");
             } catch (RuntimeException e) {
@@ -231,10 +271,10 @@ public class EsyahadahService {
             }
             default -> {
                 if (!"APPROVED_BY_PP".equals(teks(pemilik.get("status")))) {
-                    throw salah("BELUM_DISETUJUI_PP", "e-Syahadah PKP terbit setelah disetujui PP.");
+                    throw salah("BELUM_DISETUJUI_PP", "e-Syahadah " + j.label + " terbit setelah disetujui PP.");
                 }
-                if (!nilaiLengkap(pemilik)) {
-                    throw salah("NILAI_BELUM_LENGKAP", "Lengkapi nilai PKP sebelum menerbitkan e-Syahadah.");
+                if (!nilaiLengkap(j, pemilik)) {
+                    throw salah("NILAI_BELUM_LENGKAP", "Lengkapi nilai " + j.label + " sebelum menerbitkan e-Syahadah.");
                 }
                 tempat = null;
                 tanggal = null;
@@ -330,6 +370,15 @@ public class EsyahadahService {
                     from t_esyahadah_pramaruf e
                              join t_muhadloroh c on c.id_muhadloroh = e.id_muhadloroh and c.deleted_at is null
                              left join t_pc pc on pc.kd_pc = c.pc""";
+            case TAM -> """
+                    select e.id, e.id_pkp2 ref, e.no_urut, e.bulan, e.tahun, p.lokasi tempat,
+                           cast(p.tanggal_pkp as char) tanggal, cast(e.created_at as char) dibuat, c.npa, c.nama_lengkap,
+                           c.email, c.no_telpon, c.foto, pc.nama_pc, p.team_building, p.trainer_skill,
+                           p.eksplorasi_minat_bakat, p.diskusi
+                    from t_esyahadah_pkp2 e
+                             join t_pkp2 p on p.id = e.id_pkp2 and p.deleted_at is null
+                             join t_anggota c on c.npa = p.npa and c.deleted_at is null
+                             left join t_pc pc on pc.kd_pc = c.pc""";
             case PKP1 -> """
                     select e.id, e.id_pkp1 ref, e.no_urut, e.bulan, e.tahun, p.lokasi tempat,
                            cast(p.tanggal_pkp as char) tanggal, cast(e.created_at as char) dibuat, c.npa, c.nama_lengkap,
@@ -373,6 +422,8 @@ public class EsyahadahService {
                     + "from t_muhadloroh c where c.deleted_at is null" + w + " and c.id_muhadloroh = ?";
             case PKP1 -> "select p.id, p.status, p.kepemimpinan, p.manajemen_organisasi, p.teknik_menyelesaikan_masalah, c.npa "
                     + "from t_pkp1 p join t_anggota c on c.npa = p.npa and c.deleted_at is null where p.deleted_at is null" + w + " and p.id = ?";
+            case TAM -> "select p.id, p.status, p.team_building, p.trainer_skill, p.eksplorasi_minat_bakat, p.diskusi, c.npa "
+                    + "from t_pkp2 p join t_anggota c on c.npa = p.npa and c.deleted_at is null where p.deleted_at is null" + w + " and p.id = ?";
         };
         List<Map<String, Object>> r = jdbc.queryForList(q, isi.toArray());
         if (r.isEmpty()) {
@@ -403,6 +454,7 @@ public class EsyahadahService {
             case MARUF -> Akses.wajibSalahSatu(jwt, "anggota.read_");
             case PRAMARUF -> Akses.wajib(jwt, "muhadloroh.read");
             case PKP1 -> Akses.wajib(jwt, "pkp1.read");
+            case TAM -> Akses.wajib(jwt, "pkp2.read");
         }
     }
 
@@ -411,13 +463,12 @@ public class EsyahadahService {
             case MARUF -> Akses.wajibSalahSatu(jwt, "anggota.update_");
             case PRAMARUF -> Akses.wajib(jwt, "muhadloroh.update");
             case PKP1 -> Akses.wajib(jwt, "pkp1.update");
+            case TAM -> Akses.wajib(jwt, "pkp2.update");
         }
     }
 
     EsyahadahPdf.Lembar lembar(JenisSyahadah j, Map<String, Object> r) {
-        List<String> nilai = j == JenisSyahadah.PKP1
-                ? java.util.Arrays.asList(teks(r.get("kepemimpinan")), teks(r.get("manajemen_organisasi")), teks(r.get("teknik_menyelesaikan_masalah")))
-                : null;
+        List<String> nilai = j.pelatihan() ? kolomNilai(j).stream().map(k -> teks(r.get(k))).toList() : null;
         return new EsyahadahPdf.Lembar(j, j == JenisSyahadah.MARUF ? nomor(j, r) : null, teks(r.get("nama_lengkap")),
                 teks(r.get("nama_pc")), teks(r.get("tempat")), tampilTanggal(r.get("tanggal")), nilai, foto(j, teks(r.get("foto"))));
     }
@@ -456,15 +507,13 @@ public class EsyahadahService {
         }
     }
 
-    static boolean nilaiLengkap(Map<String, Object> r) {
-        return teks(r.get("kepemimpinan")) != null && teks(r.get("manajemen_organisasi")) != null
-                && teks(r.get("teknik_menyelesaikan_masalah")) != null;
+    static boolean nilaiLengkap(JenisSyahadah j, Map<String, Object> r) {
+        return kolomNilai(j).stream().allMatch(k -> teks(r.get(k)) != null);
     }
 
-    /** Aturan kelulusan PKP mengikuti modul PKP (rata-rata ≥ 2 dan tanpa D). */
-    static boolean lulusPkp(Map<String, Object> r) {
-        return "LULUS".equals(PkpService.kelulusan(java.util.Arrays.asList(teks(r.get("kepemimpinan")),
-                teks(r.get("manajemen_organisasi")), teks(r.get("teknik_menyelesaikan_masalah")))));
+    /** Aturan kelulusan PKP/TAM mengikuti modul PKP (rata-rata ≥ 2 dan tanpa D). */
+    static boolean lulusPelatihan(JenisSyahadah j, Map<String, Object> r) {
+        return "LULUS".equals(PkpService.kelulusan(kolomNilai(j).stream().map(k -> teks(r.get(k))).toList()));
     }
 
     // ------------------------------------------------------------------ teks notifikasi (mengikuti teks lama)
@@ -474,6 +523,7 @@ public class EsyahadahService {
             case MARUF -> "E-Syahadah Ma'ruf Pemudi PERSIS";
             case PRAMARUF -> "Pramaruf Pemudi PERSIS";
             case PKP1 -> lulus ? "Selamat Anti Lulus PKP" : "Informasi Hasil PKP";
+            case TAM -> lulus ? "Selamat Anti Lulus TAM" : "Informasi Hasil TAM";
         };
     }
 
@@ -486,12 +536,12 @@ public class EsyahadahService {
             case PRAMARUF -> "<p>Bismillahirrohmanirrohim,</p><p>Ahlan wa sahlan bi washiyyati rosulillah teh <b>" + n
                     + "</b>.</p><p>Syukron Katsiron Anti telah mengikuti Pra-Maruf Pemudi Persatuan Islam (PERSIS).</p>"
                     + "<p>E-Syahadah ukhti terlampir pada email ini.</p>";
-            case PKP1 -> lulus
+            case PKP1, TAM -> lulus
                     ? "<p>Assalamu'alaikum Warahmatullahi Wabarakatuh</p><p>Alhamdulillah, Anti <b>" + n + "</b> (" + html(npa)
-                    + ") telah dinyatakan <b>LULUS</b> dalam Pelatihan Kader Pemudi (PKP).</p>"
+                    + ") telah dinyatakan <b>LULUS</b> dalam " + namaPelatihan(j) + ".</p>"
                     + "<p>E-Syahadah terlampir pada email ini.</p><p>Barakallahu fiikum,</p>"
                     : "<p>Assalamu'alaikum Warahmatullahi Wabarakatuh</p><p>Kepada Anti <b>" + n + "</b> (" + html(npa) + "),</p>"
-                    + "<p>Mohon maaf, hasil evaluasi Pelatihan Kader Pemudi (PKP) Anti belum memenuhi kriteria kelulusan.</p>"
+                    + "<p>Mohon maaf, hasil evaluasi " + namaPelatihan(j) + " Anti belum memenuhi kriteria kelulusan.</p>"
                     + "<p>E-Syahadah terlampir pada email ini. Untuk informasi lebih lanjut, silakan hubungi admin Annisa Online.</p>"
                     + "<p>Barakallahu fiikum,</p>";
         };
@@ -505,15 +555,19 @@ public class EsyahadahService {
             case PRAMARUF -> "_Bismillahirrohmanirrohim_\n\nAhlan wa sahlan bi washiyyati rosulillah teh *" + nama + "*.\n\n"
                     + "Syukron Katsiron Anti telah mengikuti Pra-Maruf Pemudi Persatuan Islam (PERSIS).\n\n"
                     + "📜 *E-Syahadah* ukhti telah dikirim ke email." + penutup;
-            case PKP1 -> lulus
-                    ? "_Bismillahirrohmanirrohim_\n\n*Selamat! Anti Dinyatakan LULUS PKP* 🎉\n\nAlhamdulillah, Anti *" + nama + "* | *" + npa
-                    + "*\n\nTelah dinyatakan *LULUS* dalam Pelatihan Kader Pemudi (PKP).\n\n"
+            case PKP1, TAM -> lulus
+                    ? "_Bismillahirrohmanirrohim_\n\n*Selamat! Anti Dinyatakan LULUS " + j.label + "* 🎉\n\nAlhamdulillah, Anti *" + nama + "* | *" + npa
+                    + "*\n\nTelah dinyatakan *LULUS* dalam " + namaPelatihan(j) + ".\n\n"
                     + "📜 *E-Syahadah* telah dikirim ke email Anti dan dapat diunduh di Annisa Online.\n\nBarakallahu fiikum" + penutup
-                    : "_Bismillahirrohmanirrohim_\n\n*Informasi Hasil PKP*\n\nKepada Anti *" + nama + "* | *" + npa + "*\n\n"
-                    + "Mohon maaf, hasil evaluasi Pelatihan Kader Pemudi (PKP) Anti belum memenuhi kriteria kelulusan.\n\n"
+                    : "_Bismillahirrohmanirrohim_\n\n*Informasi Hasil " + j.label + "*\n\nKepada Anti *" + nama + "* | *" + npa + "*\n\n"
+                    + "Mohon maaf, hasil evaluasi " + namaPelatihan(j) + " Anti belum memenuhi kriteria kelulusan.\n\n"
                     + "Tetap semangat dan terus belajar! 💪\n\n📜 *E-Syahadah* telah dikirim ke email Anti.\n\n"
                     + "Untuk informasi lebih lanjut, silakan hubungi admin." + penutup;
         };
+    }
+
+    static String namaPelatihan(JenisSyahadah j) {
+        return j == JenisSyahadah.TAM ? "Tadrib Al-Mudarrib (TAM)" : "Pelatihan Kader Pemudi (PKP)";
     }
 
     // ------------------------------------------------------------------ bantuan

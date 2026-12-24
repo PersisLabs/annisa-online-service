@@ -83,7 +83,7 @@ public class EsyahadahPdf {
             try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
                 cs.drawImage(JPEGFactory.createFromByteArray(doc, latar), 0, 0, LEBAR, TINGGI);
                 cs.setNonStrokingColor(WARNA);
-                if (l.jenis() == JenisSyahadah.PKP1) {
+                if (l.jenis().pelatihan()) {
                     pkp(doc, cs, l, medium, tebal);
                 } else {
                     maruf(doc, cs, l, medium, tebal);
@@ -114,7 +114,11 @@ public class EsyahadahPdf {
         tengah(cs, tebal, l.nama(), 297.5f, 335.7f, 17, 330);
         tengah(cs, medium, l.tempat(), 193.0f, 254.3f, 11, 115);
         tengah(cs, medium, l.tanggal(), 411.2f, 254.3f, 11, 145);
-        float[] baris = {298.5f, 275.3f, 250.8f};
+        // PKP: 3 baris nilai sesuai latar resmi. TAM: 4 baris dengan jarak yang sama; sesuaikan bila desain latar
+        // TAM resmi (ESyahadah_TAM.jpg) memakai posisi lain.
+        float[] baris = l.jenis() == JenisSyahadah.TAM
+                ? new float[]{298.5f, 275.3f, 250.8f, 226.6f}
+                : new float[]{298.5f, 275.3f, 250.8f};
         List<String> nilai = l.nilai() == null ? List.of() : l.nilai();
         for (int i = 0; i < baris.length && i < nilai.size(); i++) {
             tengah(cs, tebal, nilai.get(i), 799.2f, baris[i], 12, 40);
@@ -221,6 +225,11 @@ public class EsyahadahPdf {
             try {
                 HttpResponse<byte[]> r = http.send(HttpRequest.newBuilder(URI.create(latarUrl + n))
                         .timeout(Duration.ofSeconds(30)).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+                if (latar && (r.statusCode() == 403 || r.statusCode() == 404)) {
+                    log.warn("Latar e-Syahadah {} belum ada di folder statis", n);
+                    throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "LATAR_BELUM_ADA",
+                            "Desain e-Syahadah ini belum tersedia. Hubungi admin PP untuk mengunggah templatnya.");
+                }
                 if (r.statusCode() != 200) {
                     throw new IOException("HTTP " + r.statusCode());
                 }

@@ -56,19 +56,20 @@ public class EsyahadahController {
         return switch (s) {
             case "pramaruf" -> JenisSyahadah.PRAMARUF;
             case "pkp1" -> JenisSyahadah.PKP1;
+            case "tam" -> JenisSyahadah.TAM;
             default -> JenisSyahadah.MARUF;
         };
     }
 
-    @GetMapping("/{jenis:maruf|pramaruf|pkp1}")
+    @GetMapping("/{jenis:maruf|pramaruf|pkp1|tam}")
     @Operation(summary = "Daftar e-Syahadah yang sudah terbit dalam cakupan wilayah")
     public ResponseEntity<BaseResponse<List<EsyahadahDto>>> list(@PathVariable String jenis, @AuthenticationPrincipal Jwt jwt) {
         long start = System.nanoTime();
         return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.daftar(jwt, jenis(jenis))));
     }
 
-    @GetMapping("/{jenis:maruf|pramaruf|pkp1}/{ref}/pdf")
-    @Operation(summary = "Unduh PDF e-Syahadah (ref: id anggota / id muhadloroh / id peserta PKP)")
+    @GetMapping("/{jenis:maruf|pramaruf|pkp1|tam}/{ref}/pdf")
+    @Operation(summary = "Unduh PDF e-Syahadah (ref: id anggota / id muhadloroh / id peserta PKP atau TAM)")
     public ResponseEntity<byte[]> pdf(@PathVariable String jenis, @PathVariable String ref, @AuthenticationPrincipal Jwt jwt) {
         EsyahadahService.Unduhan u = service.unduh(jwt, jenis(jenis), ref);
         return ResponseEntity.ok()
@@ -78,7 +79,7 @@ public class EsyahadahController {
                 .body(u.isi());
     }
 
-    @PostMapping("/{jenis:maruf|pramaruf|pkp1}/{ref}")
+    @PostMapping("/{jenis:maruf|pramaruf|pkp1|tam}/{ref}")
     @Operation(summary = "Terbitkan e-Syahadah secara manual (mengembalikan yang sudah ada bila pernah terbit)")
     public ResponseEntity<BaseResponse<EsyahadahDto>> terbitkan(@PathVariable String jenis, @PathVariable String ref,
                                                                 @AuthenticationPrincipal Jwt jwt,
@@ -88,7 +89,7 @@ public class EsyahadahController {
                 service.terbitkanManual(jwt, jenis(jenis), ref, req)));
     }
 
-    @PostMapping("/{jenis:maruf|pramaruf|pkp1}/{ref}/kirim")
+    @PostMapping("/{jenis:maruf|pramaruf|pkp1|tam}/{ref}/kirim")
     @Operation(summary = "Kirim ulang e-Syahadah ke email (dan WhatsApp) peserta")
     public ResponseEntity<BaseResponse<Void>> kirim(@PathVariable String jenis, @PathVariable String ref,
                                                     @AuthenticationPrincipal Jwt jwt) {

@@ -186,13 +186,20 @@ class PkpServiceTest {
     }
 
     @Test
-    void approvalTamTidakMenerbitkanEsyahadah() {
+    void approvalPpTamDenganNilaiLengkapMenerbitkanEsyahadahTam() {
         when(cakupanAnggota.dari(any())).thenReturn(PP);
-        when(jdbc.queryForList(contains("from t_pkp2 p"), eq(1L))).thenReturn(List.of(peserta(1, "INIT")));
+        Map<String, Object> lengkap = peserta(1, "APPROVED_BY_PW");
+        lengkap.putAll(Map.of("team_building", "A", "trainer_skill", "B", "eksplorasi_minat_bakat", "B", "diskusi", "C"));
+        when(jdbc.queryForList(contains("from t_pkp2 p"), eq(1L))).thenReturn(List.of(lengkap));
+        when(jdbc.queryForList(contains("from t_pkp2 p"), eq(2L))).thenReturn(List.of(peserta(2, "INIT")));
+        when(esyahadahService.sudahTerbit(JenisSyahadah.TAM, "1")).thenReturn(false);
+        when(esyahadahService.terbitkan(JenisSyahadah.TAM, "1", null, null)).thenReturn(70L);
 
-        service.setujui(jwt("pkp2.approve"), JenisPkp.PKP2, List.of(1L));
+        service.setujui(jwt("pkp2.approve"), JenisPkp.PKP2, List.of(1L, 2L));
 
-        org.mockito.Mockito.verifyNoInteractions(esyahadahService);
+        verify(esyahadahService).kirimSetelahCommit(JenisSyahadah.TAM, 70L, true);
+        // Nilai belum lengkap: belum terbit.
+        verify(esyahadahService, never()).terbitkan(eq(JenisSyahadah.TAM), eq("2"), any(), any());
     }
 
     @Test
