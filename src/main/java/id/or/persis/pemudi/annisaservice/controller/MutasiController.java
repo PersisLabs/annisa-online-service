@@ -9,6 +9,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import id.or.persis.pemudi.annisaservice.dto.mutasi.UbahMutasiRequest;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.multipart.MultipartFile;
+import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -63,6 +71,32 @@ public class MutasiController {
         long start = System.nanoTime();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(resp(HttpStatus.CREATED, start, "Mutasi dicatat.", service.tambah(jwt, req)));
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Ubah PC tujuan & tanggal mutasi (mutasi terakhir ikut memindahkan anggota)")
+    public ResponseEntity<BaseResponse<MutasiDto>> ubah(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                                                       @Valid @RequestBody UbahMutasiRequest req) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Mutasi diperbarui.", service.ubah(jwt, id, req)));
+    }
+
+    @PostMapping(value = "/{id}/dokumen", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Unggah / ganti surat mutasi (PDF, DOC, DOCX ≤ 5 MB)")
+    public ResponseEntity<BaseResponse<MutasiDto>> unggahDokumen(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                                                                 @RequestParam("file") MultipartFile file) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Dokumen mutasi disimpan.", service.unggahDokumen(jwt, id, file)));
+    }
+
+    @GetMapping("/{id}/dokumen")
+    @Operation(summary = "Unduh surat mutasi")
+    public ResponseEntity<byte[]> unduhDokumen(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        BerkasS3.Unduhan u = service.unduhDokumen(jwt, id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(u.tipe()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(u.nama(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff").body(u.isi());
     }
 
     @DeleteMapping("/{id}")

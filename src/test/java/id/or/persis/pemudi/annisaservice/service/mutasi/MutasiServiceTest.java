@@ -51,6 +51,12 @@ class MutasiServiceTest {
     AnggotaRepository repo;
     @Mock
     CakupanAnggota cakupan;
+    @Mock
+    id.or.persis.pemudi.annisaservice.service.anggota.StorageService storage;
+    @Mock
+    id.or.persis.pemudi.annisaservice.service.mail.MailService mailService;
+    @Mock
+    id.or.persis.pemudi.annisaservice.service.whatsapp.WhatsAppService whatsAppService;
     @InjectMocks
     MutasiService service;
 
@@ -132,5 +138,65 @@ class MutasiServiceTest {
         assertThat(MutasiService.tanggal("2026-12-01")).isEqualTo(LocalDateTime.of(2026, 12, 1, 0, 0));
         assertThat(MutasiService.tanggal("2026-12-01T08:30")).isEqualTo(LocalDateTime.of(2026, 12, 1, 8, 30));
         assertThatThrownBy(() -> MutasiService.tanggal("01-12-2026")).hasMessageContaining("Tanggal mutasi harus");
+    }
+
+    private static final CakupanWilayah PP = CakupanWilayah.builder().tingkat("PP").build();
+
+    private void baris(long id, String... kolom) {
+        when(jdbc.query(org.mockito.ArgumentMatchers.contains("m.path_s3, a.npa"), any(org.springframework.jdbc.core.RowMapper.class), eq(id)))
+                .thenReturn(List.<Object>of((Object) kolom));
+    }
+
+    @Test
+    void ubahMutasiTerakhirMemindahkanAnggotaKeTujuanBaru() {
+        baris(7L, "ID-1", "PC001", "PC002", "PC002", "Fulanah", null, "21.0101");
+        when(cakupan.dari(any())).thenReturn(PP);
+        when(jdbc.queryForObject(eq("select count(*) from t_pc where kd_pc = ?"), eq(Integer.class), any(Object[].class))).thenReturn(1);
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("order by tanggal_mutasi desc"), eq(Long.class), eq("ID-1"))).thenReturn(7L);
+        when(jdbc.query(org.mockito.ArgumentMatchers.contains("and m.id_mutasi = ?"), any(org.springframework.jdbc.core.RowMapper.class), eq(7L)))
+                .thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.ubah(jwt(List.of("mutasi.update")), 7L,
+                new id.or.persis.pemudi.annisaservice.dto.mutasi.UbahMutasiRequest("PC003", "2026-12-20")))
+                .hasMessageContaining("tidak ditemukan"); // satu() memakai mock kosong; yang diuji efek sampingnya
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("update t_anggota_mutasi set tujuan = ?"), eq("PC003"), any(), eq(7L));
+        verify(jdbc).update(org.mockito.ArgumentMatchers.contains("update t_anggota a join t_pc c"), eq("PC003"), eq("21.0002"), any(), eq("ID-1"));
+    }
+
+    @Test
+    void unggahDokumenBukanPdfDocDitolakDanPdfMenggantiYangLama() {
+        baris(8L, "ID-1", "PC001", "PC002", "PC002", "Fulanah Uji", "LAMA.pdf", "21.0101");
+        when(cakupan.dari(any())).thenReturn(PP);
+        var palsu = new org.springframework.mock.web.MockMultipartFile("file", "surat.pdf", "application/pdf", "bukan pdf".getBytes());
+        assertThatThrownBy(() -> service.unggahDokumen(jwt(List.of("mutasi.update")), 8L, palsu)).hasMessageContaining("PDF, DOC, atau DOCX");
+
+        when(jdbc.query(org.mockito.ArgumentMatchers.contains("and m.id_mutasi = ?"), any(org.springframework.jdbc.core.RowMapper.class), eq(8L)))
+                .thenReturn(List.of());
+        var pdf = new org.springframework.mock.web.MockMultipartFile("file", "Surat.PDF", "application/pdf", "%PDF-1.4 isi".getBytes());
+        assertThatThrownBy(() -> service.unggahDokumen(jwt(List.of("mutasi.update")), 8L, pdf)).hasMessageContaining("tidak ditemukan");
+        verify(storage).simpan(org.mockito.ArgumentMatchers.startsWith("mutasi/FULANAH_UJI_"), any(), eq("application/pdf"));
+        verify(storage).deleteFile("mutasi/LAMA.pdf");
+    }
+
+    @Test
+    void namaDokumenDanTeksNotifikasiSepertiLaravel() {
+        assertThat(MutasiService.namaDokumen("Fulanah Uji", LocalDateTime.of(2026, 12, 25, 6, 16, 0), "pdf"))
+                .isEqualTo("FULANAH_UJI_25DEC2026_061600.pdf");
+        assertThat(MutasiService.tampilTanggal("2026-12-01T09:30")).isEqualTo("01-12-2026 09:30");
+        assertThat(MutasiService.pesanWa("Fulanah", "21.0101", "PC001 - Asal", "PC002 - Tujuan", "01-12-2026 09:30"))
+                .contains("*Pemberitahuan Mutasi Keanggotaan*", "PC Asal:* PC001 - Asal", "PC Tujuan:* PC002 - Tujuan");
+    }
+
+    @Test
+    void notifikasiDikirimKeEmailDanWhatsAppGagalEmailTidakMenghentikanWa() {
+        var m = new id.or.persis.pemudi.annisaservice.dto.mutasi.MutasiDto(1L, "21.0101", "Fulanah", "PC001", "Asal", "PC002",
+                "Tujuan", "2026-12-01T09:30", false, null, null);
+        org.mockito.Mockito.doThrow(new RuntimeException("smtp")).when(mailService).sendHtmlEmail(any(), any(), any());
+
+        service.kirimNotifikasi("f@contoh.test", "081200000000", m);
+
+        verify(mailService).sendHtmlEmail(eq("f@contoh.test"), eq("Pemberitahuan Mutasi Keanggotaan — Pemudi Persis"),
+                org.mockito.ArgumentMatchers.contains("PC002 - Tujuan"));
+        verify(whatsAppService).sendWelcomeNotification(eq("081200000000"), org.mockito.ArgumentMatchers.contains("01-12-2026 09:30"));
     }
 }

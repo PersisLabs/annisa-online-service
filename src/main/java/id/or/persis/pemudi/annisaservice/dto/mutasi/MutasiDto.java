@@ -14,5 +14,7 @@ package id.or.persis.pemudi.annisaservice.dto.mutasi;
  * Satu catatan mutasi anggota antar-PC. {@code tanggal} = {@code yyyy-MM-dd'T'HH:mm}.
  */
 public record MutasiDto(long id, String npa, String nama, String asal, String namaAsal, String tujuan,
-                        String namaTujuan, String tanggal, boolean dokumen, String foto) {
+                        String namaTujuan, String tanggal, boolean dokumen, String foto,
+                        /** Nama berkas surat mutasi (S3 mutasi/), null bila belum ada. */
+                        String namaDokumen) {
 }
