@@ -74,6 +74,25 @@ class PerformaServiceTest {
     }
 
     @Test
+    void kunciFotoMengikutiPathLaravelPerTingkat() {
+        Map<String, Object> r = new HashMap<>();
+        r.put("foto", "PC59_18092025_173503.png");
+        r.put("n_pw", "Jawa Barat");
+        r.put("n_pd", "Kabupaten Bandung");
+        r.put("n_pc", "Banjaran");
+        r.put("nama_pj", "Ciapus");
+        assertThat(PerformaService.kunciFoto(TingkatPerforma.PW, r)).isEqualTo("images/performa/pw/Jawa Barat/PC59_18092025_173503.png");
+        assertThat(PerformaService.kunciFoto(TingkatPerforma.PC, r))
+                .isEqualTo("images/performa/pc/Jawa Barat/Kabupaten Bandung/Banjaran/PC59_18092025_173503.png");
+        assertThat(PerformaService.kunciFoto(TingkatPerforma.PJ, r))
+                .isEqualTo("images/performa/pj/Jawa Barat/Kabupaten Bandung/Banjaran/Ciapus/PC59_18092025_173503.png");
+        r.put("foto", "default.png");
+        assertThat(PerformaService.kunciFoto(TingkatPerforma.PC, r)).isNull();
+        r.put("foto", "../x.png");
+        assertThat(PerformaService.kunciFoto(TingkatPerforma.PC, r)).isNull();
+    }
+
+    @Test
     void daftarTanpaIzinDitolak() {
         assertThatThrownBy(() -> service.daftar(jwt(List.of("admin_pc"), List.of("indexperformapj.read")), TingkatPerforma.PC))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(HttpStatus.FORBIDDEN));

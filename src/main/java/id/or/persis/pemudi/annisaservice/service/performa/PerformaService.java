@@ -492,6 +492,35 @@ public class PerformaService {
         return s.append(j).toString();
     }
 
+    /**
+     * Kunci S3 foto survei seperti Laravel: images/performa/{tingkat}/{nama PW}[/{nama PD}[/{nama PC}[/{nama PJ}]]]/{foto};
+     * {@code null} bila foto kosong / bawaan. Izin & cakupan sama dengan detail.
+     */
+    @Transactional(readOnly = true)
+    public String kunciFoto(Jwt jwt, TingkatPerforma t, long id) {
+        Akses.wajib(jwt, t.izin("read"));
+        return kunciFoto(t, baris(t, cakupanAnggota.dari(jwt), id));
+    }
+
+    static String kunciFoto(TingkatPerforma t, Map<String, Object> r) {
+        String foto = teks(r.get("foto"));
+        if (foto == null || foto.isBlank() || FOTO_BAWAAN.equals(foto) || foto.contains("/") || foto.contains("..")) {
+            return null;
+        }
+        List<String> bagian = new ArrayList<>(List.of("images/performa/" + t.kode, String.valueOf(teks(r.get("n_pw")))));
+        if (t.punyaPd()) {
+            bagian.add(String.valueOf(teks(r.get("n_pd"))));
+        }
+        if (t.punyaPc()) {
+            bagian.add(String.valueOf(teks(r.get("n_pc"))));
+        }
+        if (t == TingkatPerforma.PJ) {
+            bagian.add(String.valueOf(teks(r.get("nama_pj"))));
+        }
+        bagian.add(foto);
+        return String.join("/", bagian);
+    }
+
     private Map<String, Object> baris(TingkatPerforma t, CakupanWilayah c, long id) {
         List<Object> isi = new ArrayList<>();
         String w = cakupanSql(t, c, isi);
@@ -531,7 +560,7 @@ public class PerformaService {
                 teks(r.get("kecamatan")), teks(r.get("n_kecamatan")),
                 teks(r.get("desa")), teks(r.get("n_desa")),
                 tanggal(r.get("start_periode")), tanggal(r.get("end_periode")), tanggal(r.get("last_survey")),
-                angka(r.get("total_point")), poin, jawabanDari(r));
+                angka(r.get("total_point")), poin, jawabanDari(r), teks(r.get("foto")));
     }
 
     static String tanggal(Object v) {

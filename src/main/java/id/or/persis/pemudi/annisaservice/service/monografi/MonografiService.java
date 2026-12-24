@@ -493,6 +493,17 @@ public class MonografiService {
         return hasil;
     }
 
+    /** Kunci S3 foto seperti Laravel: images/monografi/{tingkat}/{foto}; {@code null} bila kosong / bawaan. */
+    @Transactional(readOnly = true)
+    public String kunciFoto(Jwt jwt, TingkatMonografi t, long id) {
+        Akses.wajib(jwt, t.izin("read"));
+        String foto = teks(baris(t, cakupanAnggota.dari(jwt), id).get("foto"));
+        if (foto == null || foto.isBlank() || "default.png".equals(foto) || foto.contains("/") || foto.contains("..")) {
+            return null;
+        }
+        return "images/monografi/" + t.kode + "/" + foto;
+    }
+
     private Map<String, Object> baris(TingkatMonografi t, CakupanWilayah c, long id) {
         List<Object> isi = new ArrayList<>();
         String w = cakupanSql(t, c, isi);

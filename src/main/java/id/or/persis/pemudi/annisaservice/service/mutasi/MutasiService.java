@@ -58,7 +58,7 @@ public class MutasiService {
     static final String IZIN_HAPUS = "mutasi.delete";
 
     private static final String PILIH = "select m.id_mutasi, a.npa, a.nama_lengkap, m.asal, pa.nama_pc as nama_asal, m.tujuan, "
-            + "pt.nama_pc as nama_tujuan, m.tanggal_mutasi, m.path_s3 from t_anggota_mutasi m "
+            + "pt.nama_pc as nama_tujuan, m.tanggal_mutasi, m.path_s3, a.foto from t_anggota_mutasi m "
             + "join t_anggota a on a.id_anggota = m.id_anggota "
             + "left join t_pc pa on pa.kd_pc = m.asal left join t_pd da on da.kd_pd = pa.kd_pd "
             + "left join t_pc pt on pt.kd_pc = m.tujuan left join t_pd dt on dt.kd_pd = pt.kd_pd "
@@ -69,7 +69,7 @@ public class MutasiService {
         return new MutasiDto(rs.getLong("id_mutasi"), rs.getString("npa"), rs.getString("nama_lengkap"),
                 rs.getString("asal"), rs.getString("nama_asal"), rs.getString("tujuan"), rs.getString("nama_tujuan"),
                 t == null ? null : t.toLocalDateTime().withSecond(0).withNano(0).toString(),
-                rs.getString("path_s3") != null && !rs.getString("path_s3").isBlank());
+                rs.getString("path_s3") != null && !rs.getString("path_s3").isBlank(), rs.getString("foto"));
     };
 
     private final JdbcTemplate jdbc;

@@ -37,5 +37,6 @@ public record PerformaDto(
         String lastSurvey,
         Integer totalPoin,
         Map<String, Integer> poin,
-        Map<String, String> jawaban) {
+        Map<String, String> jawaban,
+        String foto) {
 }
