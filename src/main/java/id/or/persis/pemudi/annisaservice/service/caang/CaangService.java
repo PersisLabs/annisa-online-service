@@ -124,6 +124,19 @@ public class CaangService {
         return dto(j, baris(j, cakupanAnggota.dari(jwt), id), true);
     }
 
+    /**
+     * Kunci S3 foto calon (izin read + cakupan sama dengan detail); {@code null} bila foto kosong / bawaan.
+     */
+    @Transactional(readOnly = true)
+    public String kunciFoto(Jwt jwt, JenisCalon j, long id) {
+        Akses.wajib(jwt, j.izin("read"));
+        String foto = teks(baris(j, cakupanAnggota.dari(jwt), id).get("foto"));
+        if (foto == null || foto.isBlank() || FOTO_DEFAULT.equals(foto) || foto.contains("/") || foto.contains("..")) {
+            return null;
+        }
+        return PendaftaranCalonService.folderFoto(j) + foto;
+    }
+
     // ------------------------------------------------------------------ ubah & hapus
 
     public CaangDto ubah(Jwt jwt, JenisCalon j, long id, CaangRequest req) {

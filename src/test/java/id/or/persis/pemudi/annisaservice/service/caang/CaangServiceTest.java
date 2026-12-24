@@ -93,6 +93,27 @@ class CaangServiceTest {
     }
 
     @Test
+    void kunciFotoMengikutiFolderJenisDanMengabaikanFotoBawaan() {
+        when(cakupanAnggota.dari(any())).thenReturn(PP);
+        Map<String, Object> asli = caang(7, "INIT");
+        asli.put("foto", "CAANG_FULANAH_01012026.jpg");
+        Map<String, Object> bawaan = caang(8, "INIT");
+        bawaan.put("foto", "default.png");
+        Map<String, Object> aneh = caang(9, "INIT");
+        aneh.put("foto", "../rahasia.png");
+        when(jdbc.queryForList(anyString(), eq(7L))).thenReturn(List.of(asli));
+        when(jdbc.queryForList(anyString(), eq(8L))).thenReturn(List.of(bawaan));
+        when(jdbc.queryForList(anyString(), eq(9L))).thenReturn(List.of(aneh));
+        Jwt j = jwt(List.of("caang.read", "muhadloroh.read"));
+
+        assertThat(service.kunciFoto(j, JenisCalon.CAANG, 7L)).isEqualTo("images/caang/CAANG_FULANAH_01012026.jpg");
+        assertThat(service.kunciFoto(j, JenisCalon.MUHADLOROH, 7L)).isEqualTo("images/muhadoroh/CAANG_FULANAH_01012026.jpg");
+        assertThat(service.kunciFoto(j, JenisCalon.CAANG, 8L)).isNull();
+        assertThat(service.kunciFoto(j, JenisCalon.CAANG, 9L)).isNull();
+        assertThatThrownBy(() -> service.kunciFoto(jwt(List.of()), JenisCalon.CAANG, 7L)).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
     void cakupanSqlMengikutiTingkatPengguna() {
         List<Object> isi = new ArrayList<>();
         assertThat(CaangService.cakupanSql(PP, isi)).isEmpty();

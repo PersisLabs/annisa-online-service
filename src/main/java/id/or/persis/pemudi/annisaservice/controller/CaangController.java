@@ -9,13 +9,17 @@ import id.or.persis.pemudi.annisaservice.dto.caang.KelulusanRequest;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.exception.ResponseBuilder;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.caang.CaangService;
+import id.or.persis.pemudi.annisaservice.service.caang.FotoCalonService;
 import id.or.persis.pemudi.annisaservice.service.caang.JenisCalon;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -28,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -48,6 +53,7 @@ import java.util.List;
 public class CaangController {
 
     private final CaangService service;
+    private final FotoCalonService fotoCalon;
 
     static JenisCalon jenis(String s) {
         return "muhadloroh".equals(s) ? JenisCalon.MUHADLOROH : JenisCalon.CAANG;
@@ -65,6 +71,15 @@ public class CaangController {
     public ResponseEntity<BaseResponse<CaangDto>> get(@PathVariable String jenis, @PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         long start = System.nanoTime();
         return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.detail(jwt, jenis(jenis), id)));
+    }
+
+    @GetMapping("/{id}/foto")
+    @Operation(summary = "Foto calon anggota (404 bila memakai foto bawaan)")
+    public ResponseEntity<byte[]> foto(@PathVariable String jenis, @PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        BerkasS3.Unduhan u = fotoCalon.foto(jwt, jenis(jenis), id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(u.tipe()))
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+                .header("X-Content-Type-Options", "nosniff").body(u.isi());
     }
 
     @PutMapping("/{id}")
