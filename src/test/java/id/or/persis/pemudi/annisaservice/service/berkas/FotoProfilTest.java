@@ -42,6 +42,17 @@ class FotoProfilTest {
     }
 
     @Test
+    void fotoUnitDiperkecilTanpaDipotong() throws Exception {
+        BufferedImage hasil = ImageIO.read(new ByteArrayInputStream(FotoProfil.perkecil(png(3200, 1800))));
+        assertThat(hasil.getWidth()).isEqualTo(1600);
+        assertThat(hasil.getHeight()).isEqualTo(900);
+        hasil = ImageIO.read(new ByteArrayInputStream(FotoProfil.perkecil(png(800, 600))));
+        assertThat(hasil.getWidth()).isEqualTo(800);
+        assertThat(hasil.getHeight()).isEqualTo(600);
+        assertThatThrownBy(() -> FotoProfil.perkecil(new byte[]{1, 2, 3})).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
     void bukanGambarDitolak() {
         assertThatThrownBy(() -> FotoProfil.dariDataUrl("data:image/png;base64,aGFsbw==")).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> FotoProfil.dariDataUrl("")).hasMessageContaining("wajib");

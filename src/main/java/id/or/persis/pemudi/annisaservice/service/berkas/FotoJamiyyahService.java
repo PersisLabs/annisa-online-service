@@ -5,9 +5,17 @@ import id.or.persis.pemudi.annisaservice.service.monografi.MonografiService;
 import id.or.persis.pemudi.annisaservice.service.monografi.TingkatMonografi;
 import id.or.persis.pemudi.annisaservice.service.performa.PerformaService;
 import id.or.persis.pemudi.annisaservice.service.performa.TingkatPerforma;
+import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Created by IntelliJ IDEA.
@@ -21,6 +29,7 @@ import org.springframework.stereotype.Service;
  */
 
 /** Foto monografi & indeks performa jam'iyyah dari bucket privat; foto kosong / bawaan → 404 (FE memakai foto bawaan). */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FotoJamiyyahService {
@@ -35,6 +44,68 @@ public class FotoJamiyyahService {
 
     public BerkasS3.Unduhan performa(Jwt jwt, TingkatPerforma t, long id) {
         return unduh(performaService.kunciFoto(jwt, t, id));
+    }
+
+    /** Ganti foto monografi; mengembalikan nama berkas baru. */
+    public String unggahMonografi(Jwt jwt, TingkatMonografi t, long id, MultipartFile file) {
+        byte[] isi = olah(file);
+        TujuanFoto tujuan = monografiService.tujuanFoto(jwt, t, id);
+        String nama = simpan(tujuan, isi);
+        monografiService.simpanFoto(jwt, t, id, nama);
+        hapusLama(tujuan, nama);
+        return nama;
+    }
+
+    /** Ganti foto indeks performa; mengembalikan nama berkas baru. */
+    public String unggahPerforma(Jwt jwt, TingkatPerforma t, long id, MultipartFile file) {
+        byte[] isi = olah(file);
+        TujuanFoto tujuan = performaService.tujuanFoto(jwt, t, id);
+        String nama = simpan(tujuan, isi);
+        performaService.simpanFoto(jwt, t, id, nama);
+        hapusLama(tujuan, nama);
+        return nama;
+    }
+
+    static byte[] olah(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_WAJIB", "Foto wajib dipilih.");
+        }
+        if (file.getSize() > FotoProfil.MAKS_BYTE) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_TERLALU_BESAR", "Ukuran foto maksimal 8 MB.");
+        }
+        try {
+            return FotoProfil.perkecil(file.getBytes());
+        } catch (IOException e) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_TIDAK_VALID", "Foto tidak dapat dibaca. Gunakan JPG atau PNG.");
+        }
+    }
+
+    private String simpan(TujuanFoto tujuan, byte[] isi) {
+        String nama = namaBerkas(tujuan.dasarNama(), LocalDateTime.now());
+        BerkasS3.simpan(storage, tujuan.folder() + nama, isi, "image/jpeg");
+        return nama;
+    }
+
+    /** {@code <dasar>_<ddMMyyyy_HHmmss>.jpg} seperti Laravel; karakter selain huruf/angka/spasi/._- dibuang. */
+    static String namaBerkas(String dasar, LocalDateTime waktu) {
+        String bersih = dasar == null ? "" : dasar.replaceAll("[^\\p{L}\\p{N} ._-]", "").replaceAll("\\s+", " ").trim();
+        if (bersih.length() > 60) {
+            bersih = bersih.substring(0, 60).trim();
+        }
+        return (bersih.isEmpty() ? "foto" : bersih) + "_" + waktu.format(DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss")) + ".jpg";
+    }
+
+    /** Hapus foto lama setelah foto baru terpakai; kegagalan hanya dicatat. */
+    private void hapusLama(TujuanFoto tujuan, String baru) {
+        String lama = tujuan.kunciLama();
+        if (lama == null || lama.equals(tujuan.folder() + baru)) {
+            return;
+        }
+        try {
+            BerkasS3.hapus(storage, lama);
+        } catch (BusinessException e) {
+            log.warn("Foto lama {} gagal dihapus: {}", lama, e.getMessage());
+        }
     }
 
     BerkasS3.Unduhan unduh(String kunci) {

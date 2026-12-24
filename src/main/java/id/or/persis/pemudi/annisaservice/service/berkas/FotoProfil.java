@@ -34,6 +34,7 @@ public final class FotoProfil {
     public static final int MAKS_BYTE = 8 * 1024 * 1024;
     static final int LEBAR = 900;
     static final int TINGGI = 1200;
+    static final int SISI_MAKS = 1600;
 
     private FotoProfil() {
     }
@@ -62,15 +63,7 @@ public final class FotoProfil {
     }
 
     public static byte[] olah(byte[] asli) {
-        BufferedImage src;
-        try {
-            src = ImageIO.read(new ByteArrayInputStream(asli));
-        } catch (IOException e) {
-            src = null;
-        }
-        if (src == null || src.getWidth() < 50 || src.getHeight() < 50) {
-            throw salah("FOTO_TIDAK_VALID", "Foto tidak dapat dibaca. Gunakan JPG atau PNG.");
-        }
+        BufferedImage src = baca(asli);
         int w = src.getWidth();
         int h = src.getHeight();
         int cw = w;
@@ -90,6 +83,40 @@ public final class FotoProfil {
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
         g.drawImage(src, 0, 0, ow, oh, x, y, x + cw, y + ch, Color.WHITE, null);
         g.dispose();
+        return jpeg(dst);
+    }
+
+    /** Foto unit jam'iyyah (kantor/kegiatan): tidak dipotong, sisi terpanjang diperkecil ke maks. {@value #SISI_MAKS} px, JPEG. */
+    public static byte[] perkecil(byte[] asli) {
+        BufferedImage src = baca(asli);
+        int w = src.getWidth();
+        int h = src.getHeight();
+        double skala = Math.min(1d, (double) SISI_MAKS / Math.max(w, h));
+        int ow = Math.max(1, (int) Math.round(w * skala));
+        int oh = Math.max(1, (int) Math.round(h * skala));
+        BufferedImage dst = new BufferedImage(ow, oh, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = dst.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(src, 0, 0, ow, oh, Color.WHITE, null);
+        g.dispose();
+        return jpeg(dst);
+    }
+
+    private static BufferedImage baca(byte[] asli) {
+        BufferedImage src;
+        try {
+            src = asli == null ? null : ImageIO.read(new ByteArrayInputStream(asli));
+        } catch (IOException e) {
+            src = null;
+        }
+        if (src == null || src.getWidth() < 50 || src.getHeight() < 50) {
+            throw salah("FOTO_TIDAK_VALID", "Foto tidak dapat dibaca. Gunakan JPG atau PNG.");
+        }
+        return src;
+    }
+
+    private static byte[] jpeg(BufferedImage dst) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ImageWriter writer = ImageIO.getImageWritersByFormatName("jpg").next();
         ImageWriteParam p = writer.getDefaultWriteParam();

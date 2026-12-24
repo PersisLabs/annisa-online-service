@@ -5,6 +5,7 @@ import id.or.persis.pemudi.annisaservice.dto.performa.PerformaDto;
 import id.or.persis.pemudi.annisaservice.dto.performa.PerformaRequest;
 import id.or.persis.pemudi.annisaservice.dto.performa.SoalDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
+import id.or.persis.pemudi.annisaservice.service.berkas.TujuanFoto;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
 import id.or.persis.pemudi.annisaservice.service.auth.CakupanResolver;
 import id.or.persis.pemudi.annisaservice.service.performa.SoalPerforma.Isian;
@@ -502,11 +503,32 @@ public class PerformaService {
         return kunciFoto(t, baris(t, cakupanAnggota.dari(jwt), id));
     }
 
+    /** Tujuan unggah foto: izin update & cakupan wilayah sama seperti ubah data; nama berkas berawalan kode unit (Laravel). */
+    @Transactional(readOnly = true)
+    public TujuanFoto tujuanFoto(Jwt jwt, TingkatPerforma t, long id) {
+        Akses.wajib(jwt, t.izin("update"));
+        Map<String, Object> r = baris(t, cakupanAnggota.dari(jwt), id);
+        return new TujuanFoto(folderFoto(t, r), teks(r.get(t.kolomUnit)), kunciFoto(t, r));
+    }
+
+    /** Simpan nama berkas foto baru di kolom foto. */
+    @Transactional
+    public void simpanFoto(Jwt jwt, TingkatPerforma t, long id, String foto) {
+        jdbc.update("update " + t.tabel() + " set foto = ?, updated_at = ?, updated_by = ? where kd = ? and deleted_at is null",
+                foto, Timestamp.valueOf(LocalDateTime.now()), jwt.getSubject(), id);
+        log.info("Foto IPJ {} {} diganti oleh {}", t.kode, id, jwt.getSubject());
+    }
+
     static String kunciFoto(TingkatPerforma t, Map<String, Object> r) {
         String foto = teks(r.get("foto"));
         if (foto == null || foto.isBlank() || FOTO_BAWAAN.equals(foto) || foto.contains("/") || foto.contains("..")) {
             return null;
         }
+        return folderFoto(t, r) + foto;
+    }
+
+    /** images/performa/{t}/{PW}[/{PD}[/{PC}[/{PJ}]]]/ seperti Laravel. */
+    static String folderFoto(TingkatPerforma t, Map<String, Object> r) {
         List<String> bagian = new ArrayList<>(List.of("images/performa/" + t.kode, String.valueOf(teks(r.get("n_pw")))));
         if (t.punyaPd()) {
             bagian.add(String.valueOf(teks(r.get("n_pd"))));
@@ -517,8 +539,7 @@ public class PerformaService {
         if (t == TingkatPerforma.PJ) {
             bagian.add(String.valueOf(teks(r.get("nama_pj"))));
         }
-        bagian.add(foto);
-        return String.join("/", bagian);
+        return String.join("/", bagian) + "/";
     }
 
     private Map<String, Object> baris(TingkatPerforma t, CakupanWilayah c, long id) {

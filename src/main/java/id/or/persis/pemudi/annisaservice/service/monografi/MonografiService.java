@@ -5,6 +5,7 @@ import id.or.persis.pemudi.annisaservice.dto.monografi.MonografiDto;
 import id.or.persis.pemudi.annisaservice.dto.monografi.MonografiRequest;
 import id.or.persis.pemudi.annisaservice.dto.monografi.SkemaMonografiDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
+import id.or.persis.pemudi.annisaservice.service.berkas.TujuanFoto;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
 import id.or.persis.pemudi.annisaservice.service.auth.CakupanResolver;
 import id.or.persis.pemudi.annisaservice.service.monografi.SkemaMonografi.Kolom;
@@ -493,11 +494,36 @@ public class MonografiService {
         return hasil;
     }
 
+    /** Tujuan unggah foto: izin update & cakupan wilayah sama seperti ubah data. */
+    @Transactional(readOnly = true)
+    public TujuanFoto tujuanFoto(Jwt jwt, TingkatMonografi t, long id) {
+        Akses.wajib(jwt, t.izin("update"));
+        Map<String, Object> m = baris(t, cakupanAnggota.dari(jwt), id);
+        String nama = switch (t) {
+            case PW -> teks(m.get("nama_pw"), m.get("n_pw"));
+            case PD -> teks(m.get("nama_pd"), m.get("n_pd"));
+            case PC -> teks(m.get("n_pc"));
+            case PJ -> teks(m.get("nama_pj"));
+        };
+        return new TujuanFoto("images/monografi/" + t.kode + "/", nama, kunciFoto(t, teks(m.get("foto"))));
+    }
+
+    /** Simpan nama berkas foto baru di kolom foto monografi. */
+    @Transactional
+    public void simpanFoto(Jwt jwt, TingkatMonografi t, long id, String foto) {
+        jdbc.update("update " + t.tabelMonografi() + " set " + t.kolomFoto + " = ?, updated_at = ?, updated_by = ? where id = ? and deleted_at is null",
+                foto, Timestamp.valueOf(LocalDateTime.now()), jwt.getSubject(), id);
+        log.info("Foto monografi {} {} diganti oleh {}", t.kode, id, jwt.getSubject());
+    }
+
     /** Kunci S3 foto seperti Laravel: images/monografi/{tingkat}/{foto}; {@code null} bila kosong / bawaan. */
     @Transactional(readOnly = true)
     public String kunciFoto(Jwt jwt, TingkatMonografi t, long id) {
         Akses.wajib(jwt, t.izin("read"));
-        String foto = teks(baris(t, cakupanAnggota.dari(jwt), id).get("foto"));
+        return kunciFoto(t, teks(baris(t, cakupanAnggota.dari(jwt), id).get("foto")));
+    }
+
+    static String kunciFoto(TingkatMonografi t, String foto) {
         if (foto == null || foto.isBlank() || "default.png".equals(foto) || foto.contains("/") || foto.contains("..")) {
             return null;
         }
