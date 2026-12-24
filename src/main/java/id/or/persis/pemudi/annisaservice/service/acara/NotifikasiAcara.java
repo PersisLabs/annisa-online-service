@@ -278,7 +278,7 @@ public class NotifikasiAcara {
         }
     }
 
-    static String keHtml(String wa) {
+    public static String keHtml(String wa) {
         StringBuilder sb = new StringBuilder();
         for (String par : wa.strip().split("\n\n")) {
             sb.append("<p>").append(h(par).replaceAll("\\*([^*]+)\\*", "<b>$1</b>").replace("\n", "<br>")).append("</p>");

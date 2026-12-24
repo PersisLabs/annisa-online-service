@@ -162,6 +162,10 @@ annisa:
       waktu: "Ahad, 11 Oktober 2026"
       tempat: ${FUNWALK_TEMPAT:}
       emoji: "🌸"
+  muktamar13:
+    waktu: "Ahad–Senin, 20–21 Desember 2026"
+    tempat: "Hotel Sunshine Soreang, Kab. Bandung"
+    kuota-penggembira: ${MUKTAMAR13_KUOTA_PENGGEMBIRA:300}
   funwalk:
     # Kosong = tidak dipakai (pemberitahuan admin tidak dikirim; jersey "akan diinformasikan kemudian").
     admin-wa: ${FUNWALK_ADMIN_WA_NUMBER:}
