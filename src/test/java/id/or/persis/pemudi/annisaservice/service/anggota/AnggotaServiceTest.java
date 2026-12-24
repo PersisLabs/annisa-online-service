@@ -37,6 +37,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
@@ -51,6 +52,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.endsWith;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -168,6 +170,39 @@ class AnggotaServiceTest {
             assertThat(be.getHttpStatus()).isEqualTo(status);
             assertThat(be.getMessage()).contains(pesan);
         });
+    }
+
+    @Test
+    void unggahFotoDiolahJadiJpegDanFotoLamaDihapus() throws Exception {
+        Anggota a = anggota("a1", "24.0001", "PC002");
+        a.setNama("Fulanah/Uji");
+        a.setFoto("anggota_lama.png");
+        when(repo.findByNpaAndDeletedAtIsNull("24.0001")).thenReturn(Optional.of(a));
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(400, 300, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(img, "png", png);
+
+        service.uploadFotoAngotaByNpa("24.0001", new MockMultipartFile("file", "../../etc/x.png", "image/png", png.toByteArray()));
+
+        org.mockito.ArgumentCaptor<String> kunci = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.ArgumentCaptor<byte[]> isi = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        verify(storageService).simpan(kunci.capture(), isi.capture(), eq("image/jpeg"));
+        assertThat(kunci.getValue()).startsWith("images/anggota/anggota_update_FulanahUji_").endsWith(".jpg");
+        java.awt.image.BufferedImage hasil = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(isi.getValue()));
+        assertThat(hasil.getWidth() * 4).isEqualTo(hasil.getHeight() * 3);
+        assertThat(a.getFoto()).isEqualTo(kunci.getValue().substring("images/anggota/".length()));
+        verify(storageService).deleteFile("images/anggota/anggota_lama.png");
+    }
+
+    @Test
+    void unggahBukanGambarDitolak() {
+        Anggota a = anggota("a1", "24.0001", "PC002");
+        when(repo.findByNpaAndDeletedAtIsNull("24.0001")).thenReturn(Optional.of(a));
+        assertThatThrownBy(() -> service.uploadFotoAngotaByNpa("24.0001",
+                new MockMultipartFile("file", "x.png", "image/png", "bukan gambar".getBytes())))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(e -> assertThat(((BusinessException) e).getErrorCode()).isEqualTo("FOTO_TIDAK_VALID"));
+        verify(storageService, never()).simpan(anyString(), any(), anyString());
     }
 
     @Test

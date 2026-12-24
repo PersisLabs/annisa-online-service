@@ -33,6 +33,7 @@ import id.or.persis.pemudi.annisaservice.request.CheckAnggotaRequest;
 import id.or.persis.pemudi.annisaservice.request.SendEmailAnggotaRequest;
 import id.or.persis.pemudi.annisaservice.service.HelperUtilService;
 import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
+import id.or.persis.pemudi.annisaservice.service.berkas.FotoProfil;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.CabangService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.DaerahService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.WilayahService;
@@ -61,7 +62,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -307,8 +307,12 @@ public class AnggotaService {
 
     public BaseResponse<String> uploadFotoAngotaByNpa(String npa, MultipartFile file) {
         final long start = System.nanoTime();
-        Anggota anggota = unggahFoto(npa, file);
+        Anggota anggota = cariAktifByNpa(npa);
+        String lama = anggota.getFoto();
+        String baru = unggahFoto(anggota, file);
+        anggota.setFoto(baru);
         anggotaRepository.save(anggota);
+        hapusFotoLama(lama, baru);
         return ResponseBuilder.buildResponse(HttpStatus.OK, (System.nanoTime() - start) / 1_000_000,
                 GlobalMessage.SUCCESS.message, "Foto " + anggota.getNama() + " diperbarui.");
     }
@@ -333,15 +337,47 @@ public class AnggotaService {
         return result;
     }
 
-    private Anggota unggahFoto(String npa, MultipartFile file) {
-        Anggota anggota = cariAktifByNpa(npa);
-        String fileName = anggota.getNama().concat("_")
-                .concat(LocalDateTime.now().format(DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss")))
-                .concat(".")
-                .concat(Objects.requireNonNull(StringUtils.getFilenameExtension(file.getOriginalFilename())));
-        storageService.uploadFile(file, BASE_PREFIX_IMAGE_ANGGOTA.concat(fileName));
-        anggota.setFoto(fileName);
-        return anggota;
+    /**
+     * Seperti Laravel (#319): foto selalu disimpan JPEG 3:4 maks 900×1200 tanpa EXIF, diolah di memori
+     * (tidak ada berkas sementara di disk), dengan nama anggota_update_{nama}_{waktu}.jpg.
+     */
+    private String unggahFoto(Anggota anggota, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_WAJIB", "Foto wajib dipilih.");
+        }
+        if (file.getSize() > FotoProfil.MAKS_BYTE) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_TERLALU_BESAR", "Ukuran foto maksimal 8 MB.");
+        }
+        byte[] isi;
+        try {
+            isi = FotoProfil.olah(file.getBytes());
+        } catch (java.io.IOException e) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "FOTO_TIDAK_VALID", "Foto tidak dapat dibaca. Gunakan JPG atau PNG.");
+        }
+        String nama = namaBerkasFoto(anggota.getNama(), LocalDateTime.now());
+        BerkasS3.simpan(storageService, BASE_PREFIX_IMAGE_ANGGOTA + nama, isi, "image/jpeg");
+        return nama;
+    }
+
+    static String namaBerkasFoto(String nama, LocalDateTime waktu) {
+        String bersih = nama == null ? "" : nama.replaceAll("[^\\p{L}\\p{N} ._-]", "").replaceAll("\\s+", " ").trim();
+        if (bersih.length() > 50) {
+            bersih = bersih.substring(0, 50).trim();
+        }
+        return "anggota_update_" + (bersih.isEmpty() ? "anggota" : bersih) + "_"
+                + waktu.format(DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss")) + ".jpg";
+    }
+
+    /** Hapus foto lama setelah foto baru tersimpan; kegagalan hanya dicatat (foto baru sudah terpakai). */
+    private void hapusFotoLama(String lama, String baru) {
+        if (lama == null || lama.isBlank() || FOTO_DEFAULT.equals(lama) || lama.equals(baru) || lama.contains("/") || lama.contains("..")) {
+            return;
+        }
+        try {
+            BerkasS3.hapus(storageService, BASE_PREFIX_IMAGE_ANGGOTA + lama);
+        } catch (BusinessException e) {
+            log.warn("Foto lama {} gagal dihapus: {}", lama, e.getMessage());
+        }
     }
 
     /** Lokasi foto seperti aplikasi Laravel & modul lain: {@code images/anggota/<foto>}. */
