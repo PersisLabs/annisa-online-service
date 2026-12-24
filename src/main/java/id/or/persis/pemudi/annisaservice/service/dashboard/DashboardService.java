@@ -56,7 +56,7 @@ public class DashboardService {
 
     static final List<String> URUTAN_USIA = List.of("0–19", "20–25", "26–30", "31–35", "36–40", "> 40");
     static final List<String> URUTAN_MARITAL = List.of("Single", "Menikah", "Janda", "Duda");
-    static final List<String> URUTAN_DARAH = List.of("A", "B", "AB", "O");
+    static final List<String> URUTAN_DARAH = List.of("A", "B", "AB", "O", "Tidak tahu");
     static final List<String> URUTAN_JENIS = List.of("Biasa", "Tersiar", "Kehormatan");
     static final List<String> URUTAN_STATUS = List.of("Aktif", "Non aktif", "Tidak heregistrasi", "Mutasi",
             "Meninggal", "Mengundurkan diri");
@@ -402,6 +402,9 @@ public class DashboardService {
 
     /** Produksi juga menyimpan AB+, B+ atau nilai berspasi; rhesus diabaikan. */
     static String labelDarah(String v) {
+        if (v != null && "-".equals(v.trim())) {
+            return "Tidak tahu";
+        }
         String s = normal(v).replace(" ", "").replace("+", "").replace("-", "");
         return URUTAN_DARAH.contains(s) ? s : null;
     }

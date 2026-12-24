@@ -598,6 +598,9 @@ public class AnggotaService {
     }
 
     static GolDarah golDarah(String v) {
+        if ("-".equals(v.trim()) || "TIDAK_TAHU".equals(kunci(v))) {
+            return GolDarah.TIDAK_TAHU;
+        }
         try {
             return GolDarah.valueOf(kunci(v));
         } catch (IllegalArgumentException e) {

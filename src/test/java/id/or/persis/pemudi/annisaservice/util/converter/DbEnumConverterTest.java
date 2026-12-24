@@ -59,7 +59,14 @@ class DbEnumConverterTest {
     void nilaiKosongDibacaNull(String db) {
         assertThat(statusAktif.convertToEntityAttribute(db)).isNull();
         assertThat(statusMerital.convertToEntityAttribute(db)).isNull();
-        assertThat(golDarah.convertToEntityAttribute(db)).isNull();
+        assertThat(golDarah.convertToEntityAttribute(db)).isEqualTo("-".equals(db) ? GolDarah.TIDAK_TAHU : null);
+    }
+
+    @Test
+    void golDarahTidakTahuDisimpanStrip() {
+        assertThat(golDarah.convertToDatabaseColumn(GolDarah.TIDAK_TAHU)).isEqualTo("-");
+        assertThat(golDarah.convertToDatabaseColumn(GolDarah.AB)).isEqualTo("AB");
+        assertThat(golDarah.convertToEntityAttribute(" - ")).isEqualTo(GolDarah.TIDAK_TAHU);
     }
 
     @Test

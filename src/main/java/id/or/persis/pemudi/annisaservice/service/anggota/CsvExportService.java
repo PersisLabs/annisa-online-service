@@ -96,7 +96,7 @@ public class CsvExportService {
                 anggota.getKabupaten() != null ? escapeCsv(anggota.getKabupaten().getNama()) : "",
                 anggota.getKecamatan() != null ? escapeCsv(anggota.getKecamatan().getNama()) : "",
                 anggota.getDesa() != null ? escapeCsv(anggota.getDesa().getNama()) : "",
-                anggota.getGolDarah() != null ? anggota.getGolDarah().toString() : "",
+                anggota.getGolDarah() != null ? anggota.getGolDarah().label() : "",
                 escapeCsv(anggota.getEmail()),
                 escapeCsv(anggota.getNoTelpon()),
                 escapeCsv(anggota.getNoTelpon2()),

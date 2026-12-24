@@ -126,7 +126,7 @@ public class Anggota extends Auditable {
     @JoinColumn(name = "kecamatan")
     private Kecamatan kecamatan;
 
-    @Column(name = "gol_darah", columnDefinition = "ENUM('A', 'B', 'AB', 'O')")
+    @Column(name = "gol_darah", columnDefinition = "varchar(3)")
     @Convert(converter = GolDarahConverter.class)
     private GolDarah golDarah;
 

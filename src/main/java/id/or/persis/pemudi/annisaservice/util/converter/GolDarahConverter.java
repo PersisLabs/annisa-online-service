@@ -19,6 +19,12 @@ import jakarta.persistence.Converter;
 public class GolDarahConverter extends DbEnumConverter<GolDarah> {
 
     public GolDarahConverter() {
-        super(GolDarah.class, Enum::name);
+        super(GolDarah.class, g -> g == GolDarah.TIDAK_TAHU ? "-" : g.name());
+    }
+
+    /** "-" berarti Tidak tahu (bukan kosong). */
+    @Override
+    public GolDarah convertToEntityAttribute(String dbData) {
+        return dbData != null && "-".equals(dbData.trim()) ? GolDarah.TIDAK_TAHU : super.convertToEntityAttribute(dbData);
     }
 }

@@ -10,5 +10,12 @@ package id.or.persis.pemudi.annisaservice.entity.anggota.enumerations;
  * Time: 07.12
  */
 public enum GolDarah {
-    A, B, AB, O
+    A, B, AB, O,
+    /** Disimpan "-" seperti formulir calon anggota & aplikasi Laravel. */
+    TIDAK_TAHU;
+
+    /** Label tampilan / ekspor. */
+    public String label() {
+        return this == TIDAK_TAHU ? "Tidak tahu" : name();
+    }
 }

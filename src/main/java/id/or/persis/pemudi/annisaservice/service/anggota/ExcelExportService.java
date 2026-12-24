@@ -120,7 +120,7 @@ public class ExcelExportService {
                     row.createCell(colNum++).setCellValue(anggota.getDesa() != null ? anggota.getDesa().getNama() : "");
 
                     // Golongan Darah
-                    row.createCell(colNum++).setCellValue(anggota.getGolDarah() != null ? anggota.getGolDarah().toString() : "");
+                    row.createCell(colNum++).setCellValue(anggota.getGolDarah() != null ? anggota.getGolDarah().label() : "");
 
                     row.createCell(colNum++).setCellValue(safeString(anggota.getEmail()));
                     row.createCell(colNum++).setCellValue(safeString(anggota.getNoTelpon()));

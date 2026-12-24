@@ -144,7 +144,7 @@ class DashboardServiceTest {
     void labelNilaiProduksi() {
         assertThat(DashboardService.labelDarah("AB+")).isEqualTo("AB");
         assertThat(DashboardService.labelDarah(" o ")).isEqualTo("O");
-        assertThat(DashboardService.labelDarah("-")).isNull();
+        assertThat(DashboardService.labelDarah("-")).isEqualTo("Tidak tahu");
         assertThat(DashboardService.labelMarital("single")).isEqualTo("Single");
         assertThat(DashboardService.labelMarital("-")).isNull();
         assertThat(DashboardService.labelJenis("KEHORMATAN")).isEqualTo("Kehormatan");
