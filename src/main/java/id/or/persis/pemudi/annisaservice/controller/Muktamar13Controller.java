@@ -8,6 +8,7 @@ import id.or.persis.pemudi.annisaservice.service.muktamar13.KelompokMuktamar13Se
 import id.or.persis.pemudi.annisaservice.service.muktamar13.PanitiaMuktamar13Service;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.PendaftaranMuktamar13Service;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.PesertaMuktamar13Service;
+import id.or.persis.pemudi.annisaservice.service.muktamar13.StatusMuktamar13;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.TiketMuktamar13;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.TasykilLhkMuktamar13Service;
 import io.swagger.v3.oas.annotations.Operation;
@@ -60,8 +61,16 @@ public class Muktamar13Controller {
     private final PanitiaMuktamar13Service panitia;
     private final TasykilLhkMuktamar13Service tasykil;
     private final PesertaMuktamar13Service peserta;
+    private final StatusMuktamar13 statusMuktamar;
 
     // ------------------------------------------------------------------ publik
+
+    @GetMapping(PUBLIK + "/status")
+    @Operation(summary = "Status pendaftaran Muktamar XIII (ditutup setelah muktamar usai)")
+    public ResponseEntity<BaseResponse<StatusMuktamar13.Status>> status() {
+        long start = System.nanoTime();
+        return ok(start, "Status Muktamar XIII.", statusMuktamar.status());
+    }
 
     @GetMapping(PUBLIK + "/penggembira")
     @Operation(summary = "Info Muktamar XIII & sisa kuota penggembira")
@@ -91,6 +100,7 @@ public class Muktamar13Controller {
                                                                                @RequestParam(required = false) String situs,
                                                                                HttpServletRequest http) {
         long start = System.nanoTime();
+        statusMuktamar.pastikanBuka();
         var req = new Muktamar13Dto.DaftarPenggembira(kategori, npa, namaLengkap, noHp, email, kdPw, kdPd, kdPc, captcha, situs);
         return dibuat(start, pendaftaran.daftarPenggembira(req, PendaftaranPublikController.ip(http)));
     }
@@ -107,6 +117,7 @@ public class Muktamar13Controller {
                                                                             @RequestParam(required = false) String situs,
                                                                             HttpServletRequest http) {
         long start = System.nanoTime();
+        statusMuktamar.pastikanBuka();
         var req = new Muktamar13Dto.DaftarUndangan(kategori, npaNiat, namaLengkap, delegasi, noHp, email, captcha, situs);
         return dibuat(start, pendaftaran.daftarUndangan(req, PendaftaranPublikController.ip(http)));
     }
@@ -155,6 +166,7 @@ public class Muktamar13Controller {
                                                                            @RequestParam(required = false) String situs,
                                                                            HttpServletRequest http) throws IOException {
         long start = System.nanoTime();
+        statusMuktamar.pastikanBuka();
         var req = new Muktamar13Dto.DaftarPanitia(kategori, bagian, npa, namaLengkap, npaNiat, noHp, email, captcha, situs);
         byte[] isi = foto == null || foto.isEmpty() ? null : foto.getBytes();
         return dibuat(start, panitia.daftar(req, isi, PendaftaranPublikController.ip(http)));
@@ -187,6 +199,7 @@ public class Muktamar13Controller {
                                                                            @RequestParam(required = false) String situs,
                                                                            HttpServletRequest http) {
         long start = System.nanoTime();
+        statusMuktamar.pastikanBuka();
         var req = new Muktamar13Dto.DaftarTasykil(kategori, npa, namaLengkap, namaLhk, amanah, noHp, email, captcha, situs);
         return dibuat(start, tasykil.daftar(req, PendaftaranPublikController.ip(http)));
     }

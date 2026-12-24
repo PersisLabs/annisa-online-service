@@ -5,6 +5,7 @@ import id.or.persis.pemudi.annisaservice.dto.muktamar13.PesertaMuktamar13Dto;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.KuotaMuktamar13Service;
 import id.or.persis.pemudi.annisaservice.service.muktamar13.PesertaMuktamar13Service;
+import id.or.persis.pemudi.annisaservice.service.muktamar13.StatusMuktamar13;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,7 @@ public class Muktamar13PesertaController {
 
     private final PesertaMuktamar13Service peserta;
     private final KuotaMuktamar13Service kuota;
+    private final StatusMuktamar13 statusMuktamar;
 
     // ------------------------------------------------------------------ pendaftaran diri
 
@@ -62,6 +64,7 @@ public class Muktamar13PesertaController {
     public ResponseEntity<BaseResponse<Muktamar13Dto.Hasil>> daftar(@PathVariable String status, @RequestBody PesertaMuktamar13Dto.Daftar req,
                                                                     @AuthenticationPrincipal Jwt jwt) {
         long start = System.nanoTime();
+        statusMuktamar.pastikanBuka();
         return dibuat(start, peserta.daftarDiri(jwt, status, req));
     }
 
@@ -70,6 +73,7 @@ public class Muktamar13PesertaController {
     public ResponseEntity<BaseResponse<Muktamar13Dto.Hasil>> ubahKomisi(@PathVariable String status, @RequestBody PesertaMuktamar13Dto.UbahKomisi req,
                                                                         @AuthenticationPrincipal Jwt jwt) {
         long start = System.nanoTime();
+        statusMuktamar.pastikanBuka();
         Muktamar13Dto.Hasil h = peserta.ubahKomisi(jwt, status, req);
         return ok(start, h.pesan(), h);
     }

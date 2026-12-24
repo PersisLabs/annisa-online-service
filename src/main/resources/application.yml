@@ -166,6 +166,8 @@ annisa:
     waktu: "Ahad–Senin, 20–21 Desember 2026"
     tempat: "Hotel Sunshine Soreang, Kab. Bandung"
     kuota-penggembira: ${MUKTAMAR13_KUOTA_PENGGEMBIRA:300}
+    # Muktamar XIII sudah usai: pendaftaran publik & mandiri ditutup (data tetap bisa dibuka sebagai arsip).
+    pendaftaran-buka: ${MUKTAMAR13_PENDAFTARAN_BUKA:false}
     kuota-tasykil-lhk: ${MUKTAMAR13_KUOTA_TASYKIL_LHK:28}
     grup-wa: ${MUKTAMAR13_GRUP_WA:}
   funwalk:
