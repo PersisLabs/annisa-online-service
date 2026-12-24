@@ -12,6 +12,9 @@ import id.or.persis.pemudi.annisaservice.service.monografi.TingkatMonografi;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -86,6 +89,26 @@ public class MonografiController {
         long start = System.nanoTime();
         String nama = fotoJamiyyah.unggahMonografi(jwt, TingkatMonografi.dari(tingkat), id, file);
         return ResponseEntity.ok(resp(HttpStatus.OK, start, "Foto diperbarui.", nama));
+    }
+
+    @GetMapping("/{id}/sk")
+    @Operation(summary = "Unduh berkas SK (PDF)")
+    public ResponseEntity<byte[]> sk(@PathVariable String tingkat, @PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        BerkasS3.Unduhan u = fotoJamiyyah.skMonografi(jwt, TingkatMonografi.dari(tingkat), id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(u.tipe()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(u.nama(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff").body(u.isi());
+    }
+
+    @PostMapping(value = "/{id}/sk", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Unggah / ganti berkas SK (PDF ≤ 5 MB)")
+    public ResponseEntity<BaseResponse<String>> unggahSk(@PathVariable String tingkat, @PathVariable long id,
+                                                         @RequestParam("file") MultipartFile file,
+                                                         @AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        String nama = fotoJamiyyah.unggahSkMonografi(jwt, TingkatMonografi.dari(tingkat), id, file);
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "SK disimpan.", nama));
     }
 
     @GetMapping("/{id}")

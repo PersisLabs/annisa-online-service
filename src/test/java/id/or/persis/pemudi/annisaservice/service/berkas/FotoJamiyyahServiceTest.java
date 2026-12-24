@@ -116,4 +116,30 @@ class FotoJamiyyahServiceTest {
         assertThat(FotoJamiyyahService.namaBerkas("Jawa/Barat <x>", w)).isEqualTo("JawaBarat x_25122026_054001.jpg");
         assertThat(FotoJamiyyahService.namaBerkas(null, w)).isEqualTo("foto_25122026_054001.jpg");
     }
+
+    @Test
+    void unggahSkMonografiHanyaPdfDanSkLamaDihapus() {
+        assertThatThrownBy(() -> service.unggahSkMonografi(jwt, TingkatMonografi.PC, 5L,
+                new MockMultipartFile("file", "sk.pdf", "application/pdf", "bukan pdf".getBytes())))
+                .satisfies(e -> assertThat(kode(e)).isEqualTo("SK_TIDAK_VALID"));
+        verifyNoInteractions(storage);
+
+        when(monografiService.tujuanSk(jwt, TingkatMonografi.PC, 5L))
+                .thenReturn(new TujuanFoto("images/monografi/pc/sk/", "Cibiru", "images/monografi/pc/sk/SK_lama.pdf"));
+        String nama = service.unggahSkMonografi(jwt, TingkatMonografi.PC, 5L,
+                new MockMultipartFile("file", "sk.pdf", "application/pdf", "%PDF-1.4 isi".getBytes()));
+        assertThat(nama).matches("SK_Cibiru_\\d{8}_\\d{6}\\.pdf");
+        verify(storage).simpan(eq("images/monografi/pc/sk/" + nama), any(), eq("application/pdf"));
+        verify(monografiService).simpanSk(jwt, TingkatMonografi.PC, 5L, nama);
+        verify(storage).deleteFile("images/monografi/pc/sk/SK_lama.pdf");
+    }
+
+    @Test
+    void unduhSkMonografi() {
+        when(monografiService.kunciSk(any(), any(), any(Long.class))).thenReturn("images/monografi/pw/sk/SK_Jabar.pdf");
+        when(storage.downloadFile("images/monografi/pw/sk/SK_Jabar.pdf")).thenReturn(new byte[]{1});
+        BerkasS3.Unduhan u = service.skMonografi(jwt, TingkatMonografi.PW, 3L);
+        assertThat(u.nama()).isEqualTo("SK_Jabar.pdf");
+        assertThat(u.tipe()).isEqualTo("application/pdf");
+    }
 }

@@ -508,6 +508,36 @@ public class MonografiService {
         return new TujuanFoto("images/monografi/" + t.kode + "/", nama, kunciFoto(t, teks(m.get("foto"))));
     }
 
+    /** Tujuan unggah SK: images/monografi/{tingkat}/sk/, kunci lama dari path_s3. */
+    @Transactional(readOnly = true)
+    public TujuanFoto tujuanSk(Jwt jwt, TingkatMonografi t, long id) {
+        TujuanFoto f = tujuanFoto(jwt, t, id);
+        Map<String, Object> m = baris(t, cakupanAnggota.dari(jwt), id);
+        return new TujuanFoto(f.folder() + "sk/", f.dasarNama(), kunciSk(t, teks(m.get("path_s3"))));
+    }
+
+    /** Simpan nama berkas SK baru di kolom path_s3. */
+    @Transactional
+    public void simpanSk(Jwt jwt, TingkatMonografi t, long id, String sk) {
+        jdbc.update("update " + t.tabelMonografi() + " set path_s3 = ?, updated_at = ?, updated_by = ? where id = ? and deleted_at is null",
+                sk, Timestamp.valueOf(LocalDateTime.now()), jwt.getSubject(), id);
+        log.info("SK monografi {} {} diganti oleh {}", t.kode, id, jwt.getSubject());
+    }
+
+    /** Kunci S3 SK seperti Laravel: images/monografi/{tingkat}/sk/{path_s3}; {@code null} bila kosong. */
+    @Transactional(readOnly = true)
+    public String kunciSk(Jwt jwt, TingkatMonografi t, long id) {
+        Akses.wajib(jwt, t.izin("read"));
+        return kunciSk(t, teks(baris(t, cakupanAnggota.dari(jwt), id).get("path_s3")));
+    }
+
+    static String kunciSk(TingkatMonografi t, String sk) {
+        if (sk == null || sk.isBlank() || sk.contains("/") || sk.contains("..")) {
+            return null;
+        }
+        return "images/monografi/" + t.kode + "/sk/" + sk;
+    }
+
     /** Simpan nama berkas foto baru di kolom foto monografi. */
     @Transactional
     public void simpanFoto(Jwt jwt, TingkatMonografi t, long id, String foto) {
