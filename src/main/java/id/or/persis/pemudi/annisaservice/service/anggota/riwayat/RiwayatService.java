@@ -139,6 +139,34 @@ public class RiwayatService {
         setelahUbah(j, a, true);
     }
 
+    /** Data terhapus (sampah), terbaru dulu, dengan {@code dihapusPada}. Akses sama dengan mengubah riwayat. */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> sampah(Jwt jwt, String npa, JenisRiwayat j) {
+        Anggota a = bolehUbah(jwt, npa, j);
+        return jdbc.query(sqlPilih(j).replace(" from " + j.tabel + " t", ", t.deleted_at as dihapus_pada from " + j.tabel + " t")
+                + " where t.id_anggota = ? and t.deleted_at is not null order by t.deleted_at desc", (rs, i) -> {
+            Map<String, Object> m = keMap(j, rs);
+            Timestamp t = rs.getTimestamp("dihapus_pada");
+            m.put("dihapusPada", t == null ? null : t.toLocalDateTime().withNano(0).toString());
+            return m;
+        }, a.getId());
+    }
+
+    /** Pulihkan data terhapus; pengaderan menghitung ulang level tafiq. */
+    public Map<String, Object> pulihkan(Jwt jwt, String npa, JenisRiwayat j, long id) {
+        Anggota a = bolehUbah(jwt, npa, j);
+        int n = j.audit
+                ? jdbc.update("update " + j.tabel + " set deleted_at = null, deleted = 0, deleted_by = null, updated_at = ?, updated_by = ? where "
+                + j.idKolom + " = ? and id_anggota = ? and deleted_at is not null", Timestamp.valueOf(LocalDateTime.now()), idLogin(jwt), id, a.getId())
+                : jdbc.update("update " + j.tabel + " set deleted_at = null where " + j.idKolom
+                + " = ? and id_anggota = ? and deleted_at is not null", id, a.getId());
+        if (n == 0) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "RIWAYAT_TIDAK_ADA", "Data " + j.judul + " terhapus tidak ditemukan.");
+        }
+        setelahUbah(j, a, false);
+        return satu(j, a, id);
+    }
+
     // ------------------------------------------------------------------ akses
 
     private Anggota bolehBaca(Jwt jwt, String npa) {
@@ -196,17 +224,19 @@ public class RiwayatService {
     }
 
     private List<Map<String, Object>> baris(JenisRiwayat j, Anggota a, String urutan) {
-        return jdbc.query(sqlPilih(j) + " where t.id_anggota = ? and t.deleted_at is null" + urutan, (rs, i) -> {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", rs.getLong("id"));
-            for (Kolom k : j.kolom) {
-                m.put(k.json(), keJson(k, rs.getObject(k.kolom())));
-                if (k.tipe() == Kolom.Tipe.RUJUKAN) {
-                    m.put(k.rujukan().labelJson(), rs.getString(k.rujukan().labelJson()));
-                }
+        return jdbc.query(sqlPilih(j) + " where t.id_anggota = ? and t.deleted_at is null" + urutan, (rs, i) -> keMap(j, rs), a.getId());
+    }
+
+    private static Map<String, Object> keMap(JenisRiwayat j, java.sql.ResultSet rs) throws java.sql.SQLException {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", rs.getLong("id"));
+        for (Kolom k : j.kolom) {
+            m.put(k.json(), keJson(k, rs.getObject(k.kolom())));
+            if (k.tipe() == Kolom.Tipe.RUJUKAN) {
+                m.put(k.rujukan().labelJson(), rs.getString(k.rujukan().labelJson()));
             }
-            return m;
-        }, a.getId());
+        }
+        return m;
     }
 
     private void cekRujukan(Map<Kolom, Object> nilai) {

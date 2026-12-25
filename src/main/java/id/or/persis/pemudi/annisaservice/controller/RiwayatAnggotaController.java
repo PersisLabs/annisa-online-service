@@ -55,6 +55,23 @@ public class RiwayatAnggotaController {
         return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.daftar(jwt, npa, JenisRiwayat.dari(jenis))));
     }
 
+    @GetMapping("/trash")
+    @Operation(summary = "Data riwayat terhapus (sampah), terbaru dulu")
+    public ResponseEntity<BaseResponse<List<Map<String, Object>>>> sampah(@AuthenticationPrincipal Jwt jwt, @PathVariable String npa,
+                                                                          @PathVariable String jenis) {
+        long start = System.nanoTime();
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Success", service.sampah(jwt, npa, JenisRiwayat.dari(jenis))));
+    }
+
+    @PostMapping("/{id}/restore")
+    @Operation(summary = "Pulihkan data riwayat terhapus")
+    public ResponseEntity<BaseResponse<Map<String, Object>>> pulihkan(@AuthenticationPrincipal Jwt jwt, @PathVariable String npa,
+                                                                      @PathVariable String jenis, @PathVariable long id) {
+        long start = System.nanoTime();
+        JenisRiwayat j = JenisRiwayat.dari(jenis);
+        return ResponseEntity.ok(resp(HttpStatus.OK, start, "Data " + j.judul + " dipulihkan.", service.pulihkan(jwt, npa, j, id)));
+    }
+
     @PostMapping
     @Operation(summary = "Tambah riwayat anggota")
     public ResponseEntity<BaseResponse<Map<String, Object>>> tambah(@AuthenticationPrincipal Jwt jwt, @PathVariable String npa,

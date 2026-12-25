@@ -193,4 +193,29 @@ class RiwayatServiceTest {
         assertThatThrownBy(() -> service.hapus(jwt("21.0101", List.of("anggota"), List.of()), "21.0101", JenisRiwayat.KELUARGA, 99))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
+
+    @Test
+    void sampahDanPulihkanMilikSendiriDanTerhapusSaja() {
+        when(repo.findByNpaAndDeletedAtIsNull("21.0101")).thenReturn(Optional.of(anggota("21.0101", "PC002")));
+        Jwt diri = jwt("21.0101", List.of("anggota"), List.of());
+
+        assertThat(service.sampah(diri, "21.0101", JenisRiwayat.KELUARGA)).isEmpty();
+        verify(jdbc).query(org.mockito.ArgumentMatchers.contains("deleted_at is not null order by t.deleted_at desc"),
+                any(org.springframework.jdbc.core.RowMapper.class), eq("ID-21.0101"));
+
+        when(jdbc.update(org.mockito.ArgumentMatchers.contains("set deleted_at = null, deleted = 0"), any(), any(), eq(9L), eq("ID-21.0101")))
+                .thenReturn(0);
+        assertThatThrownBy(() -> service.pulihkan(diri, "21.0101", JenisRiwayat.KELUARGA, 9L))
+                .hasMessageContaining("terhapus tidak ditemukan");
+    }
+
+    @Test
+    void sampahOrangLainTanpaIzinUbahDitolak() {
+        when(repo.findByNpaAndDeletedAtIsNull("21.0101")).thenReturn(Optional.of(anggota("21.0101", "PC002")));
+        Jwt lain = jwt("21.0102", List.of("anggota"), List.of("anggota.read_pc"));
+        assertThatThrownBy(() -> service.sampah(lain, "21.0101", JenisRiwayat.PENDIDIKAN))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThatThrownBy(() -> service.pulihkan(lain, "21.0101", JenisRiwayat.PENDIDIKAN, 1L))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
 }
