@@ -81,13 +81,13 @@ public class AuthService {
     }
 
     /**
-     * Login dengan Google: hanya bila email Google (sudah diverifikasi Google) cocok dengan tepat satu email akun
-     * terdaftar. Selain itu ditolak. Pemeriksaan status akun sama dengan login NPA.
+     * Login dengan Google: hanya bila email Google (sudah diverifikasi Google) cocok dengan email login atau email
+     * data anggota dari tepat satu akun terdaftar. Selain itu ditolak. Pemeriksaan status akun sama dengan login NPA.
      */
     @Transactional(readOnly = true)
     public LoginResponse loginGoogle(GoogleLoginRequest request) {
         String email = googleVerifier.emailTerverifikasi(request.credential());
-        List<Login> cocok = loginRepository.findByEmailIgnoreCase(email);
+        List<Login> cocok = loginRepository.cariUntukGoogle(email);
         if (cocok.size() != 1) {
             log.warn("Login Google ditolak: {} akun cocok untuk email ber-domain {}", cocok.size(), email.substring(email.indexOf('@') + 1));
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "GOOGLE_TIDAK_TERDAFTAR", PESAN_GOOGLE_TIDAK_TERDAFTAR.formatted(email));

@@ -155,13 +155,13 @@ class AuthServiceTest {
     void loginGoogleHanyaUntukEmailTerdaftar() {
         login.setEmail("Uji@Contoh.test");
         when(google.emailTerverifikasi("tok-ok")).thenReturn("uji@contoh.test");
-        when(repo.findByEmailIgnoreCase("uji@contoh.test")).thenReturn(java.util.List.of(login));
+        when(repo.cariUntukGoogle("uji@contoh.test")).thenReturn(java.util.List.of(login));
         LoginResponse res = service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-ok", true));
         assertThat(jwtUtil.extractUsername(res.getAccessToken())).isEqualTo(NPA);
         assertThat(res.getExpiresIn()).isGreaterThan(3600L);
 
         when(google.emailTerverifikasi("tok-lain")).thenReturn("orang.lain@contoh.test");
-        when(repo.findByEmailIgnoreCase("orang.lain@contoh.test")).thenReturn(java.util.List.of());
+        when(repo.cariUntukGoogle("orang.lain@contoh.test")).thenReturn(java.util.List.of());
         assertThatThrownBy(() -> service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-lain", false)))
                 .isInstanceOfSatisfying(BusinessException.class, e -> {
                     assertThat(e.getHttpStatus()).isEqualTo(org.springframework.http.HttpStatus.UNAUTHORIZED);
@@ -172,13 +172,13 @@ class AuthServiceTest {
     @Test
     void loginGoogleDitolakBilaEmailGandaAtauAkunNonaktif() {
         when(google.emailTerverifikasi("tok-ganda")).thenReturn("ganda@contoh.test");
-        when(repo.findByEmailIgnoreCase("ganda@contoh.test")).thenReturn(java.util.List.of(login, Login.builder().build()));
+        when(repo.cariUntukGoogle("ganda@contoh.test")).thenReturn(java.util.List.of(login, Login.builder().build()));
         assertThatThrownBy(() -> service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-ganda", false)))
                 .hasMessageContaining("belum terdaftar");
 
         login.setStatusAktif(0);
         when(google.emailTerverifikasi("tok-nonaktif")).thenReturn("uji@contoh.test");
-        when(repo.findByEmailIgnoreCase("uji@contoh.test")).thenReturn(java.util.List.of(login));
+        when(repo.cariUntukGoogle("uji@contoh.test")).thenReturn(java.util.List.of(login));
         assertThatThrownBy(() -> service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-nonaktif", false)))
                 .hasMessageContaining("sudah tidak aktif");
     }
