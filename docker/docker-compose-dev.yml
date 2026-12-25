@@ -1,3 +1,5 @@
+# Server dev: ~/annisa-service/docker-compose.yml. Tidak ada .env di server: env aplikasi dikirim GitHub Actions
+# lewat stdin ke deploy-dev.sh, yang mengisi APP_ENV_FILE (file sementara di /dev/shm), REPOSITORY_ECR_URL & TAG_NUMBER.
 services:
   annisa-service:
     container_name: ${APP_NAME}
@@ -6,6 +8,6 @@ services:
     volumes:
       - ./docker-data/annisa-service/logs:/home/deployer/annisa-service/logs:rw
     env_file:
-      - .env
+      - ${APP_ENV_FILE:?APP_ENV_FILE diisi deploy-dev.sh}
     ports:
       - "8098:8080"

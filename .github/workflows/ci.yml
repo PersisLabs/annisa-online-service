@@ -210,22 +210,48 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
 
+      # Secrets & variabel aplikasi disimpan di GitHub environment "dev" (bukan .env di server).
+      # Nama yang wajib ada: APP_ENV_KEYS. Nilai rahasia disimpan sebagai secret, sisanya sebagai variable.
+      - name: Susun env aplikasi
+        if: steps.vpn.outputs.ok == 'true'
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+          VARS_JSON: ${{ toJSON(vars) }}
+          APP_ENV_KEYS: >-
+            SPRING_ACTIVE_PROFILE APP_NAME PORT DB_HOST DB_PORT DB_NAME DB_USERNAME DB_PASSWORD
+            AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_BUCKET_NAME AWS_DEFAULT_REGION
+            MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM BREVO_API_KEY
+            WHATSAPP_API_URL WHATSAPP_TOKEN WHATSAPP_IMAGE_URL WHATSAPP_DELAY
+            JWT_SECRET RECAPTCHA_SECRET ANNISA_WEB_URL
+            ANALYTICS_PROPERTY_ID ANALYTICS_CREDENTIALS GOOGLE_CLIENT_ID
+        run: |
+          umask 077
+          jq -rn --argjson s "$SECRETS_JSON" --argjson v "$VARS_JSON" --arg keys "$APP_ENV_KEYS" '
+            ($v + $s) as $all
+            | ($keys | split(" ") | map(select(length > 0))) as $k
+            | ($k - ($all | keys)) as $kurang
+            | if ($kurang | length) > 0 then error("Belum diisi di environment dev: " + ($kurang | join(", ")))
+              elif any($k[]; ($all[.] | tostring | test("\n"))) then error("Nilai env tidak boleh multi-baris")
+              else $k[] | "\(.)=\($all[.] | tostring | if . == " " then "" else . end)" end
+          ' > "$RUNNER_TEMP/app.env"
+          echo "Env aplikasi: $(wc -l < "$RUNNER_TEMP/app.env") variabel"
+
       - name: Deploy annisa-online-service:${{ github.run_number }}
         if: steps.vpn.outputs.ok == 'true'
-        # Forced command deploy-dev.sh: hanya menerima "<nomor-run>", menarik image dari ECR,
-        # backup DB, menjalankan ulang container dan rollback otomatis bila tidak sehat.
+        # Forced command deploy-dev.sh: menerima "<nomor-run>" dan env aplikasi lewat stdin, menarik image dari ECR,
+        # backup DB, menjalankan ulang container dan rollback otomatis bila tidak sehat. Env hanya sementara di /dev/shm.
         env:
           HOST: ${{ secrets.DEV_SSH_HOST }}
           USER_NAME: ${{ secrets.DEV_SSH_USER }}
           TAG: ${{ github.run_number }}
         run: |
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            -o ServerAliveInterval=30 -o ConnectTimeout=20 "$USER_NAME@$HOST" "$TAG"
+            -o ServerAliveInterval=30 -o ConnectTimeout=20 "$USER_NAME@$HOST" "$TAG" < "$RUNNER_TEMP/app.env"
           echo "Deploy dev: annisa-online-service:$TAG" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Putuskan VPN dan hapus kunci
         if: always()
         run: |
-          rm -f ~/.ssh/deploy_key
+          rm -f ~/.ssh/deploy_key "$RUNNER_TEMP/app.env"
           if ip link show wg0 > /dev/null 2>&1; then sudo wg-quick down wg0; fi
           sudo rm -f /etc/wireguard/wg0.conf
