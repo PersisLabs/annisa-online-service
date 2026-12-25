@@ -20,6 +20,12 @@
         <aws.sdk.version>2.61.4</aws.sdk.version>
     </properties>
     <dependencies>
+        <!-- Token service account untuk Google Analytics Data API (GA4), dipanggil lewat REST. -->
+        <dependency>
+            <groupId>com.google.auth</groupId>
+            <artifactId>google-auth-library-oauth2-http</artifactId>
+            <version>1.48.0</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>

@@ -177,3 +177,9 @@ annisa:
     # Kosong = tidak dipakai (pemberitahuan admin tidak dikirim; jersey "akan diinformasikan kemudian").
     admin-wa: ${FUNWALK_ADMIN_WA_NUMBER:}
     jersey-kontak: ${FUNWALK_JERSEY_ORDER_CONTACT:}
+analytics:
+  # GA4 (seperti /analytics di Laravel). Kosong = halaman analitik menampilkan "belum dikonfigurasi".
+  property-id: ${ANALYTICS_PROPERTY_ID:}
+  # Isi JSON service account (mentah atau base64). Jangan dicatat di log.
+  credentials: ${ANALYTICS_CREDENTIALS:}
+  cache-menit: ${ANALYTICS_CACHE_MENIT:60}
