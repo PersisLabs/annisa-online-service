@@ -210,30 +210,54 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
 
-      # Secrets & variabel aplikasi disimpan di GitHub environment "dev" (bukan .env di server).
-      # Nama yang wajib ada: APP_ENV_KEYS. Nilai rahasia disimpan sebagai secret, sisanya sebagai variable.
+      # Secrets & variabel aplikasi disimpan di GitHub environment "dev" (bukan .env di server):
+      # nilai rahasia sebagai secret, sisanya sebagai variable. Variabel baru: tambahkan di env & APP_ENV_KEYS.
+      # Isi " " (satu spasi) untuk nilai yang sengaja dikosongkan.
       - name: Susun env aplikasi
         if: steps.vpn.outputs.ok == 'true'
         env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
-          VARS_JSON: ${{ toJSON(vars) }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          WHATSAPP_API_URL: ${{ secrets.WHATSAPP_API_URL }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          RECAPTCHA_SECRET: ${{ secrets.RECAPTCHA_SECRET }}
+          ANALYTICS_CREDENTIALS: ${{ secrets.ANALYTICS_CREDENTIALS }}
+          SPRING_ACTIVE_PROFILE: ${{ vars.SPRING_ACTIVE_PROFILE }}
+          APP_NAME: ${{ vars.APP_NAME }}
+          PORT: ${{ vars.PORT }}
+          DB_PORT: ${{ vars.DB_PORT }}
+          DB_NAME: ${{ vars.DB_NAME }}
+          AWS_BUCKET_NAME: ${{ vars.AWS_BUCKET_NAME }}
+          AWS_DEFAULT_REGION: ${{ vars.AWS_DEFAULT_REGION }}
+          MAIL_HOST: ${{ vars.MAIL_HOST }}
+          MAIL_PORT: ${{ vars.MAIL_PORT }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          WHATSAPP_IMAGE_URL: ${{ vars.WHATSAPP_IMAGE_URL }}
+          WHATSAPP_DELAY: ${{ vars.WHATSAPP_DELAY }}
+          ANNISA_WEB_URL: ${{ vars.ANNISA_WEB_URL }}
+          ANALYTICS_PROPERTY_ID: ${{ vars.ANALYTICS_PROPERTY_ID }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           APP_ENV_KEYS: >-
-            SPRING_ACTIVE_PROFILE APP_NAME PORT DB_HOST DB_PORT DB_NAME DB_USERNAME DB_PASSWORD
-            AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_BUCKET_NAME AWS_DEFAULT_REGION
-            MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM BREVO_API_KEY
-            WHATSAPP_API_URL WHATSAPP_TOKEN WHATSAPP_IMAGE_URL WHATSAPP_DELAY
-            JWT_SECRET RECAPTCHA_SECRET ANNISA_WEB_URL
-            ANALYTICS_PROPERTY_ID ANALYTICS_CREDENTIALS GOOGLE_CLIENT_ID
+            SPRING_ACTIVE_PROFILE APP_NAME PORT DB_PORT DB_NAME DB_HOST DB_USERNAME DB_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_BUCKET_NAME AWS_DEFAULT_REGION MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD BREVO_API_KEY MAIL_FROM WHATSAPP_API_URL WHATSAPP_TOKEN WHATSAPP_IMAGE_URL WHATSAPP_DELAY JWT_SECRET RECAPTCHA_SECRET ANNISA_WEB_URL ANALYTICS_PROPERTY_ID GOOGLE_CLIENT_ID ANALYTICS_CREDENTIALS
         run: |
           umask 077
-          jq -rn --argjson s "$SECRETS_JSON" --argjson v "$VARS_JSON" --arg keys "$APP_ENV_KEYS" '
-            ($v + $s) as $all
-            | ($keys | split(" ") | map(select(length > 0))) as $k
-            | ($k - ($all | keys)) as $kurang
-            | if ($kurang | length) > 0 then error("Belum diisi di environment dev: " + ($kurang | join(", ")))
-              elif any($k[]; ($all[.] | tostring | test("\n"))) then error("Nilai env tidak boleh multi-baris")
-              else $k[] | "\(.)=\($all[.] | tostring | if . == " " then "" else . end)" end
-          ' > "$RUNNER_TEMP/app.env"
+          kurang=()
+          : > "$RUNNER_TEMP/app.env"
+          for k in $APP_ENV_KEYS; do
+            v="${!k:-}"
+            if [[ -z "$v" ]]; then kurang+=("$k"); continue; fi
+            if [[ "$v" == *$'\n'* ]]; then echo "::error::Nilai $k tidak boleh multi-baris"; exit 1; fi
+            [[ "$v" == " " ]] && v=""
+            printf '%s=%s\n' "$k" "$v" >> "$RUNNER_TEMP/app.env"
+          done
+          if (( ${#kurang[@]} )); then echo "::error::Belum diisi di environment dev: ${kurang[*]}"; exit 1; fi
           echo "Env aplikasi: $(wc -l < "$RUNNER_TEMP/app.env") variabel"
 
       - name: Deploy annisa-online-service:${{ github.run_number }}
