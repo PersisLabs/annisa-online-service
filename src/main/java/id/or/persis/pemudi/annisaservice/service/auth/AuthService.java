@@ -2,6 +2,7 @@ package id.or.persis.pemudi.annisaservice.service.auth;
 
 import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
 import id.or.persis.pemudi.annisaservice.dto.auth.ChangePasswordRequest;
+import id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest;
 import id.or.persis.pemudi.annisaservice.dto.auth.LoginRequest;
 import id.or.persis.pemudi.annisaservice.dto.auth.LoginResponse;
 import id.or.persis.pemudi.annisaservice.entity.anggota.Anggota;
@@ -43,12 +44,15 @@ public class AuthService {
     static final String PESAN_NONAKTIF = "Afwan, akun ukhti sudah tidak aktif.";
     static final String PESAN_BELUM_AKTIVASI =
             "Afwan, ukhti belum melakukan aktivasi akun. Silakan cek email ukhti dan lakukan aktivasi.";
+    static final String PESAN_GOOGLE_TIDAK_TERDAFTAR =
+            "Afwan, akun Google %s belum terdaftar di Annisa Online. Silakan masuk dengan NPA atau hubungi admin.";
     static final String PESAN_BELUM_HER =
             "Afwan, ukhti belum melakukan heregistrasi. Silakan lakukan heregistrasi terlebih dahulu.";
 
     private final JwtUtil jwtUtil;
     private final LoginRepository loginRepository;
     private final PasswordEncoder passwordEncoder;
+    private final GoogleIdTokenVerifier googleVerifier;
 
     /** Hash pengganti agar waktu respons NPA tak terdaftar sama dengan kata sandi salah. */
     private volatile String dummyHash;
@@ -73,6 +77,32 @@ public class AuthService {
             log.warn("Login gagal untuk NPA {}", request.getNpa());
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", PESAN_SALAH);
         }
+        return terbitkan(login, Boolean.TRUE.equals(request.getRememberMe()));
+    }
+
+    /**
+     * Login dengan Google: hanya bila email Google (sudah diverifikasi Google) cocok dengan tepat satu email akun
+     * terdaftar. Selain itu ditolak. Pemeriksaan status akun sama dengan login NPA.
+     */
+    @Transactional(readOnly = true)
+    public LoginResponse loginGoogle(GoogleLoginRequest request) {
+        String email = googleVerifier.emailTerverifikasi(request.credential());
+        List<Login> cocok = loginRepository.findByEmailIgnoreCase(email);
+        if (cocok.size() != 1) {
+            log.warn("Login Google ditolak: {} akun cocok untuk email ber-domain {}", cocok.size(), email.substring(email.indexOf('@') + 1));
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "GOOGLE_TIDAK_TERDAFTAR", PESAN_GOOGLE_TIDAK_TERDAFTAR.formatted(email));
+        }
+        Login login = cocok.getFirst();
+        log.info("Login Google berhasil untuk NPA {}", login.getAnggota().getNpa());
+        return terbitkan(login, Boolean.TRUE.equals(request.rememberMe()));
+    }
+
+    /** Client ID Google untuk tombol di halaman login; kosong = login Google nonaktif. */
+    public String googleClientId() {
+        return googleVerifier.clientId();
+    }
+
+    private LoginResponse terbitkan(Login login, boolean ingat) {
         if (!Objects.equals(login.getStatusAktif(), 1)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "AKUN_NONAKTIF", PESAN_NONAKTIF);
         }
@@ -84,7 +114,6 @@ public class AuthService {
         }
 
         LoginResponse profil = profil(login);
-        boolean ingat = Boolean.TRUE.equals(request.getRememberMe());
         profil.setAccessToken(jwtUtil.generateToken(profil.getNpa(), profil.getRoles(), profil.getPermissions(), ingat));
         profil.setTokenType("Bearer");
         profil.setExpiresIn(jwtUtil.getExpirationTime(ingat));

@@ -183,3 +183,6 @@ analytics:
   # Isi JSON service account (mentah atau base64). Jangan dicatat di log.
   credentials: ${ANALYTICS_CREDENTIALS:}
   cache-menit: ${ANALYTICS_CACHE_MENIT:60}
+google:
+  # OAuth Client ID (Web) untuk "Masuk dengan Google". Kosong = tombol Google disembunyikan & endpoint nonaktif.
+  client-id: ${GOOGLE_CLIENT_ID:}

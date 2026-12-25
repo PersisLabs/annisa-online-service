@@ -3,6 +3,7 @@ package id.or.persis.pemudi.annisaservice.repository.user;
 import id.or.persis.pemudi.annisaservice.entity.anggota.Login;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -16,4 +17,7 @@ import java.util.Optional;
  */
 public interface LoginRepository extends JpaRepository<Login, String> {
     Optional<Login> findByAnggotaNpa(String npa);
+
+    /** Login dengan Google: email akun (tanpa membedakan huruf besar/kecil). */
+    List<Login> findByEmailIgnoreCase(String email);
 }

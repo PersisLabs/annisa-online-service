@@ -1,6 +1,7 @@
 package id.or.persis.pemudi.annisaservice.controller;
 
 import id.or.persis.pemudi.annisaservice.dto.auth.ChangePasswordRequest;
+import id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest;
 import id.or.persis.pemudi.annisaservice.dto.auth.LoginRequest;
 import id.or.persis.pemudi.annisaservice.dto.auth.LoginResponse;
 import id.or.persis.pemudi.annisaservice.exception.BaseResponse;
@@ -95,6 +96,23 @@ public class AuthController {
         );
 
         return ResponseEntity.ok(baseResponse);
+    }
+
+    @GetMapping("/google")
+    @Operation(summary = "Konfigurasi login Google (Client ID; kosong = nonaktif)")
+    public ResponseEntity<BaseResponse<java.util.Map<String, Object>>> googleConfig() {
+        String id = authService.googleClientId();
+        return ResponseEntity.ok(ResponseBuilder.buildResponse(HttpStatus.OK, 0, "Success",
+                java.util.Map.of("aktif", !id.isEmpty(), "clientId", id)));
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Login dengan Google", description = "Verifikasi ID token Google; hanya email yang terdaftar yang bisa masuk.")
+    public ResponseEntity<BaseResponse<LoginResponse>> loginGoogle(@Valid @RequestBody GoogleLoginRequest req) {
+        final long start = System.nanoTime();
+        LoginResponse response = authService.loginGoogle(req);
+        return ResponseEntity.ok(ResponseBuilder.buildResponse(HttpStatus.OK, (System.nanoTime() - start) / 1_000_000,
+                "Login successful", response));
     }
 
     /**

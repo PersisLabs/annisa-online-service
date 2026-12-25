@@ -47,12 +47,13 @@ class AuthServiceTest {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private final LoginRepository repo = mock(LoginRepository.class);
     private final JwtUtil jwtUtil = new JwtUtil("kunci-uji-minimal-32-karakter-0123456789");
+    private final GoogleIdTokenVerifier google = mock(GoogleIdTokenVerifier.class);
     private AuthService service;
     private Login login;
 
     @BeforeEach
     void setUp() {
-        service = new AuthService(jwtUtil, repo, encoder);
+        service = new AuthService(jwtUtil, repo, encoder, google);
         Wilayah pw = Wilayah.builder().kdPw("PW01").namaWilayah("Wilayah Uji").build();
         Anggota anggota = Anggota.builder().npa(NPA).nama("Anggota Uji").email("uji@example.test").pw(pw).build();
         anggota.setStatusHer("SUDAH_BAYAR");
@@ -148,5 +149,37 @@ class AuthServiceTest {
                     // GlobalException memakai getMessage() sebagai errors[0] yang dibaca frontend.
                     assertThat(e.getMessage()).isNotBlank();
                 });
+    }
+
+    @Test
+    void loginGoogleHanyaUntukEmailTerdaftar() {
+        login.setEmail("Uji@Contoh.test");
+        when(google.emailTerverifikasi("tok-ok")).thenReturn("uji@contoh.test");
+        when(repo.findByEmailIgnoreCase("uji@contoh.test")).thenReturn(java.util.List.of(login));
+        LoginResponse res = service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-ok", true));
+        assertThat(jwtUtil.extractUsername(res.getAccessToken())).isEqualTo(NPA);
+        assertThat(res.getExpiresIn()).isGreaterThan(3600L);
+
+        when(google.emailTerverifikasi("tok-lain")).thenReturn("orang.lain@contoh.test");
+        when(repo.findByEmailIgnoreCase("orang.lain@contoh.test")).thenReturn(java.util.List.of());
+        assertThatThrownBy(() -> service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-lain", false)))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.getHttpStatus()).isEqualTo(org.springframework.http.HttpStatus.UNAUTHORIZED);
+                    assertThat(e.getMessage()).contains("belum terdaftar");
+                });
+    }
+
+    @Test
+    void loginGoogleDitolakBilaEmailGandaAtauAkunNonaktif() {
+        when(google.emailTerverifikasi("tok-ganda")).thenReturn("ganda@contoh.test");
+        when(repo.findByEmailIgnoreCase("ganda@contoh.test")).thenReturn(java.util.List.of(login, Login.builder().build()));
+        assertThatThrownBy(() -> service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-ganda", false)))
+                .hasMessageContaining("belum terdaftar");
+
+        login.setStatusAktif(0);
+        when(google.emailTerverifikasi("tok-nonaktif")).thenReturn("uji@contoh.test");
+        when(repo.findByEmailIgnoreCase("uji@contoh.test")).thenReturn(java.util.List.of(login));
+        assertThatThrownBy(() -> service.loginGoogle(new id.or.persis.pemudi.annisaservice.dto.auth.GoogleLoginRequest("tok-nonaktif", false)))
+                .hasMessageContaining("sudah tidak aktif");
     }
 }

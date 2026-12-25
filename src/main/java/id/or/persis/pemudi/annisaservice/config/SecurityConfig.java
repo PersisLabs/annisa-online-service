@@ -56,7 +56,7 @@ public class SecurityConfig {
                                 "/api-docs/**",
                                 "/swagger-ui", "/swagger-ui/**", "/swagger-ui.html",
                                 "/actuator/**",
-                                "/api/v1/auth/login").permitAll()
+                                "/api/v1/auth/login", "/api/v1/auth/google").permitAll()
                         // Master wilayah & PW/PD/PC dibaca publik untuk dropdown formulir pendaftaran.
                         .requestMatchers(HttpMethod.GET, "/api/v1/wilayah/**", "/api/v1/jamiyyah/**", "/api/v1/master/**").permitAll()
                         // Formulir publik (pendaftaran caang & pra ma'ruf); dilindungi reCAPTCHA, honeypot & batas per IP.
@@ -100,7 +100,7 @@ public class SecurityConfig {
             String path = req.getRequestURI().substring(req.getContextPath().length());
             boolean dropdown = "GET".equalsIgnoreCase(req.getMethod()) && (path.startsWith("/api/v1/wilayah/")
                     || path.startsWith("/api/v1/jamiyyah/") || path.startsWith("/api/v1/master/"));
-            if (dropdown || path.startsWith("/api/v1/publik/") || path.equals("/api/v1/auth/login")) {
+            if (dropdown || path.startsWith("/api/v1/publik/") || path.equals("/api/v1/auth/login") || path.equals("/api/v1/auth/google")) {
                 return null;
             }
             return bawaan.resolve(req);
