@@ -186,6 +186,10 @@ public class Anggota extends Auditable {
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime regDate;
 
+    /** Bulan pertama kewajiban infaq (tanggal 1); lihat {@code AturanInfaq.tanggalMulai}. */
+    @Column(name = "tanggal_mulai_infaq")
+    private LocalDate tanggalMulaiInfaq;
+
     @ManyToOne
     @JoinColumn(name = "pendidikan_terakhir", nullable = false)
     private MasterPendidikan jenjangPendidikan;

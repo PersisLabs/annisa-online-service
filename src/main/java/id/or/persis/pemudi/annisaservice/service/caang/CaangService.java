@@ -16,6 +16,7 @@ import java.io.IOException;
 import org.springframework.web.multipart.MultipartFile;
 import id.or.persis.pemudi.annisaservice.service.berkas.FotoProfil;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.EsyahadahService;
+import id.or.persis.pemudi.annisaservice.service.infaq.AturanInfaq;
 import id.or.persis.pemudi.annisaservice.service.esyahadah.JenisSyahadah;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
 import id.or.persis.pemudi.annisaservice.service.whatsapp.WhatsAppService;
@@ -428,6 +429,7 @@ public class CaangService {
         k.put("foto", foto == null || foto.length() > 100 ? FOTO_DEFAULT : foto);
         k.put("id_otonom", 0);
         k.put("reg_date", now);
+        k.put("tanggal_mulai_infaq", java.sql.Date.valueOf(AturanInfaq.tanggalMulai(now.toLocalDateTime())));
         k.put("created_date", now);
         k.put("last_updated", now);
         k.put("created_by", oleh);

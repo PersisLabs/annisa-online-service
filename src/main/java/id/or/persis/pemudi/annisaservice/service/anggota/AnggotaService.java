@@ -37,6 +37,8 @@ import id.or.persis.pemudi.annisaservice.service.berkas.FotoProfil;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.CabangService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.DaerahService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.WilayahService;
+import id.or.persis.pemudi.annisaservice.service.infaq.AturanInfaq;
+import id.or.persis.pemudi.annisaservice.service.infaq.JedaInfaqService;
 import id.or.persis.pemudi.annisaservice.service.mail.MailMessageContent;
 import id.or.persis.pemudi.annisaservice.service.mail.MailService;
 import id.or.persis.pemudi.annisaservice.service.whatsapp.WhatsAppService;
@@ -56,6 +58,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -105,6 +108,7 @@ public class AnggotaService {
     private final StorageService storageService;
     private final WhatsAppService whatsAppService;
     private final WhatsAppConfig whatsAppConfig;
+    private final JedaInfaqService jedaInfaqService;
 
     // ------------------------------------------------------------------ baca
 
@@ -177,6 +181,7 @@ public class AnggotaService {
         LocalDateTime now = LocalDateTime.now();
         a.setFoto(FOTO_DEFAULT);
         a.setRegDate(req.getRegDate() != null ? req.getRegDate() : now);
+        a.setTanggalMulaiInfaq(AturanInfaq.tanggalMulai(a.getRegDate()));
         a.setCreatedAt(now);
         a.setCreatedBy(user.getIdLogin());
         a.setUpdatedAt(now);
@@ -184,6 +189,10 @@ public class AnggotaService {
             a.setNoTelpon2("");
         }
         Anggota hasil = anggotaRepository.save(a);
+        if (!AturanInfaq.wajib(hasil.getStatusAktif())) {
+            jedaInfaqService.mulaiJeda(hasil.getId(), YearMonth.from(hasil.getTanggalMulaiInfaq()),
+                    "Status " + hasil.getStatusAktif().name().replace('_', ' ') + " saat ditambahkan", jwt.getSubject());
+        }
         kirimSambutan(hasil);
         return keDto(hasil);
     }
@@ -194,12 +203,16 @@ public class AnggotaService {
         Anggota a = cariAktifById(idAnggota);
         CakupanWilayah c = cakupanAnggota.dari(jwt);
         CakupanAnggota.wajibMencakup(c, a);
+        StatusAktif statusLama = a.getStatusAktif();
         npaTetap(req, a);
         terapkan(req, a, true);
         validasiLengkap(a);
         CakupanAnggota.wajibMencakup(c, a);
         a.setUpdatedAt(LocalDateTime.now());
-        return keDto(anggotaRepository.save(a));
+        Anggota hasil = anggotaRepository.save(a);
+        jedaInfaqService.statusBerubah(hasil.getId(), hasil.getTanggalMulaiInfaq(), statusLama, hasil.getStatusAktif(),
+                jwt.getSubject());
+        return keDto(hasil);
     }
 
     /**

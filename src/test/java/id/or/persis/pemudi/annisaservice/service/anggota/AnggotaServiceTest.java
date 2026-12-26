@@ -24,6 +24,7 @@ import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Wilayah;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.repository.anggota.AnggotaRepository;
 import id.or.persis.pemudi.annisaservice.request.CabangRequest;
+import id.or.persis.pemudi.annisaservice.service.infaq.JedaInfaqService;
 import id.or.persis.pemudi.annisaservice.service.HelperUtilService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.CabangService;
 import id.or.persis.pemudi.annisaservice.service.jamiyyah.DaerahService;
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
@@ -93,6 +95,8 @@ class AnggotaServiceTest {
     WhatsAppService whatsAppService;
     @Mock
     WhatsAppConfig whatsAppConfig;
+    @Mock
+    JedaInfaqService jedaInfaqService;
     @InjectMocks
     AnggotaService service;
 
@@ -297,6 +301,38 @@ class AnggotaServiceTest {
         assertThat(dto.getStatusAktif()).isEqualTo(StatusAktif.ACTIVE);
         assertThat(dto.getJenisKeanggotaan()).isEqualTo(JenisKeanggotaan.BIASA);
         assertThat(dto.getFoto()).isEqualTo("default.png");
+    }
+
+    @Test
+    void tambahMengisiTanggalMulaiInfaqDariBulanRegDate() {
+        when(repo.findByNpa("24.0100")).thenReturn(Optional.empty());
+        stubReferensi();
+        when(cakupan.dari(any())).thenReturn(PC002);
+        when(loginService.getUserByNpa("21.0002")).thenReturn(Login.builder().idLogin("L1").build());
+        ArgumentCaptor<Anggota> simpan = ArgumentCaptor.forClass(Anggota.class);
+        when(repo.save(simpan.capture())).thenAnswer(i -> i.getArgument(0));
+        AnggotaRequestDto r = lengkap("24.0100");
+        r.setRegDate(LocalDateTime.of(2027, 3, 15, 9, 30));
+
+        service.tambah(adminPc(), r);
+
+        assertThat(simpan.getValue().getTanggalMulaiInfaq()).isEqualTo(LocalDate.of(2027, 3, 1));
+        verify(jedaInfaqService, never()).mulaiJeda(any(), any(), any(), any());
+    }
+
+    @Test
+    void ubahStatusMencatatPerubahanJedaInfaq() {
+        Anggota a = anggota("a1", "24.0001", "PC002");
+        a.setTanggalMulaiInfaq(LocalDate.of(2027, 1, 1));
+        when(repo.findById("a1")).thenReturn(Optional.of(a));
+        when(cakupan.dari(any())).thenReturn(PC002);
+        when(repo.save(any())).thenAnswer(i -> i.getArgument(0));
+        AnggotaRequestDto r = new AnggotaRequestDto();
+        r.setStatusAktif("MENINGGAL");
+
+        service.ubah(adminPc(), "a1", r);
+
+        verify(jedaInfaqService).statusBerubah("a1", LocalDate.of(2027, 1, 1), StatusAktif.ACTIVE, StatusAktif.MENINGGAL, "21.0002");
     }
 
     @Test

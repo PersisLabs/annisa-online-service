@@ -55,7 +55,8 @@ public final class KatalogPermission {
             new ModulPermission("muktamar13", List.of("create", "read", "delete", "checkin", "suara")),
             new ModulPermission("seminar", CRUD),
             new ModulPermission("talkshow", CRUD),
-            new ModulPermission("funwalk", CRUD));
+            new ModulPermission("funwalk", CRUD),
+            new ModulPermission("infaq", List.of("read", "create", "verify", "cancel", "report", "tarif")));
 
     public static final Set<String> SEMUA = MODUL.stream()
             .flatMap(m -> m.aksi().stream().map(a -> m.modul() + "." + a))
