@@ -283,7 +283,7 @@ public class InfaqService {
         return m;
     }
 
-    private Map<String, Map<YearMonth, Terikat>> semuaAlokasi() {
+    Map<String, Map<YearMonth, Terikat>> semuaAlokasi() {
         Map<String, Map<YearMonth, Terikat>> m = new HashMap<>();
         jdbc.query("select al.id_anggota, al.periode, p.id, p.no_transaksi, p.status from t_infaq_alokasi al"
                         + " join t_infaq_pembayaran p on p.id = al.id_pembayaran where al.aktif = 1",
@@ -295,7 +295,7 @@ public class InfaqService {
         return m;
     }
 
-    private Map<String, List<Jeda>> semuaJeda() {
+    Map<String, List<Jeda>> semuaJeda() {
         Map<String, List<Jeda>> m = new HashMap<>();
         jdbc.query("select id_anggota, mulai, selesai from t_infaq_jeda",
                 rs -> {
@@ -344,7 +344,7 @@ public class InfaqService {
         return t == null ? null : t.toLocalDateTime();
     }
 
-    private static void filter(StringBuilder sql, List<Object> isi, String kolom, String nilai) {
+    static void filter(StringBuilder sql, List<Object> isi, String kolom, String nilai) {
         if (nilai != null && !nilai.isBlank()) {
             sql.append(" and ").append(kolom).append(" = ?");
             isi.add(nilai.trim());

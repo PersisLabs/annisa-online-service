@@ -1,5 +1,7 @@
 package id.or.persis.pemudi.annisaservice.controller;
 
+import id.or.persis.pemudi.annisaservice.dto.infaq.AuditInfaqDto;
+import id.or.persis.pemudi.annisaservice.dto.infaq.LaporanInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.RekeningInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.DaftarTagihanDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.KartuInfaqDto;
@@ -13,6 +15,7 @@ import id.or.persis.pemudi.annisaservice.request.infaq.AlasanRequest;
 import id.or.persis.pemudi.annisaservice.request.infaq.CatatPembayaranRequest;
 import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService;
+import id.or.persis.pemudi.annisaservice.service.infaq.LaporanInfaqService;
 import id.or.persis.pemudi.annisaservice.service.infaq.RekeningInfaq;
 import id.or.persis.pemudi.annisaservice.service.infaq.PembayaranInfaqService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -66,6 +69,7 @@ public class InfaqController {
     private final InfaqService service;
     private final PembayaranInfaqService pembayaranService;
     private final RekeningInfaq rekeningInfaq;
+    private final LaporanInfaqService laporanService;
 
     @GetMapping("/saya")
     @Operation(summary = "Kartu infaq milik anggota yang login")
@@ -97,6 +101,37 @@ public class InfaqController {
                                                                       @Valid @RequestBody AlasanRequest req, HttpServletRequest http) {
         long start = System.nanoTime();
         return ok(start, pembayaranService.batalSaya(jwt, id, req.alasan(), PendaftaranPublikController.ip(http)));
+    }
+
+    @GetMapping("/laporan")
+    @Operation(summary = "Laporan infaq setahun: ringkasan, rekap per bulan dan per wilayah (infaq.report)")
+    public ResponseEntity<BaseResponse<LaporanInfaqDto>> laporan(@AuthenticationPrincipal Jwt jwt, @RequestParam int tahun,
+                                                                 @RequestParam(required = false) String pw,
+                                                                 @RequestParam(required = false) String pd,
+                                                                 @RequestParam(required = false) String pc) {
+        long start = System.nanoTime();
+        return ok(start, laporanService.laporan(jwt, tahun, pw, pd, pc));
+    }
+
+    @GetMapping("/laporan/ekspor")
+    @Operation(summary = "Ekspor laporan infaq setahun ke Excel (infaq.report)")
+    public ResponseEntity<byte[]> eksporLaporan(@AuthenticationPrincipal Jwt jwt, @RequestParam int tahun,
+                                                @RequestParam(required = false) String pw,
+                                                @RequestParam(required = false) String pd,
+                                                @RequestParam(required = false) String pc) {
+        return berkas(new BerkasS3.Unduhan("Laporan-Infaq-" + tahun + ".xlsx", BerkasS3.tipeKonten("x.xlsx"),
+                laporanService.ekspor(jwt, tahun, pw, pd, pc)));
+    }
+
+    @GetMapping("/audit")
+    @Operation(summary = "Jejak audit infaq, terbaru dulu (infaq.report)")
+    public ResponseEntity<BaseResponse<Page<AuditInfaqDto>>> audit(@AuthenticationPrincipal Jwt jwt,
+                                                                   @RequestParam(required = false) String aksi,
+                                                                   @RequestParam(required = false) String cari,
+                                                                   @RequestParam(defaultValue = "0") int page,
+                                                                   @RequestParam(defaultValue = "20") int size) {
+        long start = System.nanoTime();
+        return ok(start, laporanService.audit(jwt, aksi, cari, page, size));
     }
 
     @GetMapping("/rekening")
