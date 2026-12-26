@@ -36,8 +36,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.nio.charset.StandardCharsets;
 
 import java.time.YearMonth;
@@ -64,6 +66,38 @@ public class InfaqController {
     private final InfaqService service;
     private final PembayaranInfaqService pembayaranService;
     private final RekeningInfaq rekeningInfaq;
+
+    @GetMapping("/saya")
+    @Operation(summary = "Kartu infaq milik anggota yang login")
+    public ResponseEntity<BaseResponse<KartuInfaqDto>> kartuSaya(@AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        return ok(start, service.kartu(jwt, jwt.getSubject()));
+    }
+
+    @PostMapping(value = "/saya/pembayaran", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Konfirmasi transfer infaq oleh anggota sendiri (bukti wajib); menunggu verifikasi bendahara")
+    public ResponseEntity<BaseResponse<PembayaranInfaqDto>> ajukanSaya(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam("jumlahBulan") int jumlahBulan,
+            @RequestParam("tanggalBayar") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tanggalBayar,
+            @RequestParam(value = "catatan", required = false) String catatan,
+            @RequestParam(value = "jumlahDiharapkan", required = false) Long jumlahDiharapkan,
+            @RequestParam("bukti") MultipartFile bukti,
+            HttpServletRequest http) {
+        long start = System.nanoTime();
+        PembayaranInfaqDto d = pembayaranService.ajukanSaya(jwt, jumlahBulan, tanggalBayar, catatan, jumlahDiharapkan, bukti,
+                PendaftaranPublikController.ip(http));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ResponseBuilder.buildResponse(HttpStatus.CREATED, (System.nanoTime() - start) / 1_000_000, "Success", d));
+    }
+
+    @PostMapping("/saya/pembayaran/{id}/batal")
+    @Operation(summary = "Anggota membatalkan konfirmasi transfernya sendiri selama menunggu verifikasi")
+    public ResponseEntity<BaseResponse<PembayaranInfaqDto>> batalSaya(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                                                                      @Valid @RequestBody AlasanRequest req, HttpServletRequest http) {
+        long start = System.nanoTime();
+        return ok(start, pembayaranService.batalSaya(jwt, id, req.alasan(), PendaftaranPublikController.ip(http)));
+    }
 
     @GetMapping("/rekening")
     @Operation(summary = "Rekening tujuan transfer infaq (satu rekening PP Pemudi PERSIS)")

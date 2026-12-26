@@ -271,4 +271,68 @@ class PembayaranInfaqServiceTest {
         assertThat(u.tipe()).isEqualTo("application/pdf");
         assertThat(new String(u.isi(), 0, 5)).isEqualTo("%PDF-");
     }
+
+    private static Jwt anggota() {
+        return Jwt.withTokenValue("t").header("alg", "HS256").subject("27.0001")
+                .claim("roles", List.of("anggota")).claim("permissions", List.of()).build();
+    }
+
+    private static MockMultipartFile pngBukti() {
+        return new MockMultipartFile("bukti", "bukti.png", "image/png", new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1});
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anggotaMengonfirmasiTransferDenganBukti() {
+        if (bulanTersedia() < 2) {
+            return;
+        }
+        when(jdbc.queryForObject(startsWith("select count(*) from t_infaq_pembayaran"), eq(Integer.class), eq("a1"))).thenReturn(0);
+
+        service.ajukanSaya(anggota(), 1, LocalDate.now(AturanInfaq.WIB), "Transfer BSI", 20_000L, pngBukti(), "10.0.0.3");
+
+        ArgumentCaptor<Map<String, Object>> baru = ArgumentCaptor.forClass(Map.class);
+        verify(audit).catat(eq("PEMBAYARAN"), eq(7L), eq("CATAT"), isNull(), baru.capture(), eq("27.0001"), eq("10.0.0.3"));
+        assertThat(baru.getValue()).containsEntry("sumber", "ANGGOTA").containsEntry("metode", "TRANSFER");
+        verify(storage).simpan(startsWith("infaq/bukti/7-"), any(), eq("image/png"));
+        verify(audit).catat(eq("PEMBAYARAN"), eq(7L), eq("BUKTI"), any(), any(), eq("27.0001"), eq("10.0.0.3"));
+    }
+
+    @Test
+    void konfirmasiAnggotaTanpaBuktiDitolak() {
+        assertThatThrownBy(() -> service.ajukanSaya(anggota(), 1, LocalDate.now(AturanInfaq.WIB), null, null, null, null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(jdbc, never()).update(any(PreparedStatementCreator.class), any(GeneratedKeyHolder.class));
+    }
+
+    @Test
+    void konfirmasiMenungguTerlaluBanyakDitolak() {
+        when(jdbc.queryForObject(startsWith("select count(*) from t_infaq_pembayaran"), eq(Integer.class), eq("a1"))).thenReturn(3);
+        assertThatThrownBy(() -> service.ajukanSaya(anggota(), 1, LocalDate.now(AturanInfaq.WIB), null, null, pngBukti(), null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT));
+        verify(storage, never()).simpan(anyString(), any(), anyString());
+    }
+
+    @Test
+    void anggotaTidakBolehMembatalkanCatatanBendahara() {
+        assertThatThrownBy(() -> service.batalSaya(anggota(), 7, "Salah bulan", null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anggotaMembatalkanKonfirmasinyaSendiri() {
+        PembayaranInfaqDto milikAnggota = new PembayaranInfaqDto(7, "INF-202612-000007", "27.0001", "Fulanah Contoh",
+                LocalDate.now(AturanInfaq.WIB), 20_000, 1, List.of("2027-01"), "TRANSFER", null, "MENUNGGU", "ANGGOTA", "Andir",
+                "27.0001", null, null, null, null, null, null, true);
+        when(jdbc.query(eq(InfaqService.SELECT_PEMBAYARAN + " and p.id = ?"), any(RowMapper.class), eq(7L)))
+                .thenReturn(List.of(milikAnggota));
+        when(jdbc.update(startsWith("update t_infaq_pembayaran set status = 'DIBATALKAN'"), eq("27.0001"), eq("Salah nominal"), eq(7L)))
+                .thenReturn(1);
+
+        service.batalSaya(anggota(), 7, "Salah nominal", null);
+
+        verify(jdbc).update("update t_infaq_alokasi set aktif = 0 where id_pembayaran = ?", 7L);
+        verify(audit).catat(eq("PEMBAYARAN"), eq(7L), eq("BATAL"), any(), any(), eq("27.0001"), isNull());
+    }
 }

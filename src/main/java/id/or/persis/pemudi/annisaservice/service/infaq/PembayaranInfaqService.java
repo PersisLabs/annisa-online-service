@@ -65,6 +65,7 @@ public class PembayaranInfaqService {
     static final Set<String> METODE = Set.of("TUNAI", "TRANSFER");
     static final String IZIN_VERIFIKASI = "infaq.verify";
     static final long MAKS_BUKTI = 5L * 1024 * 1024;
+    static final int MAKS_MENUNGGU_ANGGOTA = 3;
     static final Map<String, String> TIPE_BUKTI = Map.of("image/jpeg", "jpg", "image/png", "png", "application/pdf", "pdf");
 
     private final JdbcTemplate jdbc;
@@ -81,12 +82,71 @@ public class PembayaranInfaqService {
         if (!METODE.contains(metode)) {
             throw salah(HttpStatus.BAD_REQUEST, "METODE_TIDAK_VALID", "Metode pembayaran harus TUNAI atau TRANSFER.");
         }
-        LocalDate hariIni = LocalDate.now(AturanInfaq.WIB);
-        if (req.tanggalBayar().isAfter(hariIni) || req.tanggalBayar().isBefore(TANGGAL_PALING_AWAL)) {
-            throw salah(HttpStatus.BAD_REQUEST, "TANGGAL_TIDAK_VALID", "Tanggal bayar tidak boleh di masa depan atau sebelum 2026.");
-        }
         DataAnggota a = infaqService.cariAnggota(req.npa().trim());
         infaqService.wajibDalamCakupan(jwt, a);
+        long id = simpan(a, req.jumlahBulan(), req.tanggalBayar(), metode, req.catatan(), req.jumlahDiharapkan(), "BENDAHARA",
+                jwt.getSubject(), ip);
+        return ambil(id);
+    }
+
+    /**
+     * Konfirmasi transfer oleh anggota sendiri (tanpa izin khusus): bukti wajib, tersimpan sebagai sumber ANGGOTA
+     * dan menunggu verifikasi bendahara.
+     */
+    @Transactional
+    public PembayaranInfaqDto ajukanSaya(Jwt jwt, int jumlahBulan, LocalDate tanggalBayar, String catatan, Long jumlahDiharapkan,
+                                         MultipartFile bukti, String ip) {
+        if (jumlahBulan < 1 || jumlahBulan > 24) {
+            throw salah(HttpStatus.BAD_REQUEST, "JUMLAH_BULAN_TIDAK_VALID", "Jumlah bulan 1 sampai 24.");
+        }
+        if (tanggalBayar == null) {
+            throw salah(HttpStatus.BAD_REQUEST, "TANGGAL_TIDAK_VALID", "Tanggal transfer wajib diisi.");
+        }
+        if (catatan != null && catatan.length() > 255) {
+            throw salah(HttpStatus.BAD_REQUEST, "CATATAN_TERLALU_PANJANG", "Catatan maksimal 255 karakter.");
+        }
+        Berkas b = bacaBukti(bukti);
+        DataAnggota a = infaqService.cariAnggota(jwt.getSubject());
+        Integer menunggu = jdbc.queryForObject("select count(*) from t_infaq_pembayaran where id_anggota = ? and sumber = 'ANGGOTA'"
+                + " and status = 'MENUNGGU'", Integer.class, a.id());
+        if (menunggu != null && menunggu >= MAKS_MENUNGGU_ANGGOTA) {
+            throw salah(HttpStatus.CONFLICT, "TERLALU_BANYAK_MENUNGGU",
+                    "Masih ada " + menunggu + " konfirmasi yang menunggu verifikasi. Tunggu diperiksa bendahara terlebih dahulu.");
+        }
+        long id = simpan(a, jumlahBulan, tanggalBayar, "TRANSFER", catatan, jumlahDiharapkan, "ANGGOTA", jwt.getSubject(), ip);
+        pasangBukti(id, null, b, jwt.getSubject(), ip);
+        return ambil(id);
+    }
+
+    /** Anggota membatalkan konfirmasinya sendiri selama masih menunggu verifikasi. */
+    @Transactional
+    public PembayaranInfaqDto batalSaya(Jwt jwt, long id, String alasan, String ip) {
+        PembayaranInfaqDto p = ambil(id);
+        if (!p.npa().equalsIgnoreCase(jwt.getSubject()) || !"ANGGOTA".equals(p.sumber())) {
+            throw salah(HttpStatus.FORBIDDEN, "BUKAN_PENGAJUAN_SENDIRI", "Hanya konfirmasi transfer milik Anda sendiri yang bisa dibatalkan.");
+        }
+        if (!"MENUNGGU".equals(p.status())) {
+            throw salah(HttpStatus.CONFLICT, "STATUS_TIDAK_VALID", "Konfirmasi yang sudah diperiksa bendahara tidak bisa dibatalkan.");
+        }
+        String a = alasan.trim();
+        int n = jdbc.update("update t_infaq_pembayaran set status = 'DIBATALKAN', dibatalkan_oleh = ?, dibatalkan_pada = now(), alasan = ?"
+                + " where id = ? and status = 'MENUNGGU'", jwt.getSubject(), a, id);
+        if (n == 0) {
+            throw salah(HttpStatus.CONFLICT, "STATUS_BERUBAH", "Konfirmasi baru saja diperiksa bendahara. Muat ulang data.");
+        }
+        jdbc.update("update t_infaq_alokasi set aktif = 0 where id_pembayaran = ?", id);
+        audit.catat("PEMBAYARAN", id, "BATAL", Map.of("status", p.status()), Map.of("status", "DIBATALKAN", "alasan", a),
+                jwt.getSubject(), ip);
+        return ambil(id);
+    }
+
+    /** Validasi tanggal, pilih bulan FIFO, simpan pembayaran + alokasi + audit. Mengembalikan id pembayaran. */
+    private long simpan(DataAnggota a, int jumlahBulan, LocalDate tanggalBayar, String metode, String catatanMentah,
+                        Long jumlahDiharapkan, String sumber, String oleh, String ip) {
+        LocalDate hariIni = LocalDate.now(AturanInfaq.WIB);
+        if (tanggalBayar.isAfter(hariIni) || tanggalBayar.isBefore(TANGGAL_PALING_AWAL)) {
+            throw salah(HttpStatus.BAD_REQUEST, "TANGGAL_TIDAK_VALID", "Tanggal bayar tidak boleh di masa depan atau sebelum 2026.");
+        }
         // Kunci baris anggota agar dua pencatatan bersamaan tidak memilih bulan yang sama.
         jdbc.queryForList("select id_anggota from t_anggota where id_anggota = ? for update", a.id());
 
@@ -94,43 +154,44 @@ public class PembayaranInfaqService {
         YearMonth batas = bulanIni.plusMonths(InfaqService.MAKS_BULAN_DI_MUKA);
         List<Bulan> wajib = KalkulatorInfaq.kewajiban(YearMonth.from(a.mulai()), batas,
                 InfaqService.keJeda(infaqService.jedaDto(a.id())), infaqService.tarifKalkulator());
-        List<Bulan> dipilih = KalkulatorInfaq.pilihUntukBayar(wajib, infaqService.alokasi(a.id()).keySet(), req.jumlahBulan());
+        List<Bulan> dipilih = KalkulatorInfaq.pilihUntukBayar(wajib, infaqService.alokasi(a.id()).keySet(), jumlahBulan);
         if (dipilih.isEmpty()) {
             throw salah(HttpStatus.CONFLICT, "TIDAK_ADA_TAGIHAN",
                     "Tidak ada bulan yang bisa dibayar sampai " + batas + " (sudah terbayar atau sedang tidak wajib infaq).");
         }
-        if (dipilih.size() < req.jumlahBulan()) {
+        if (dipilih.size() < jumlahBulan) {
             throw salah(HttpStatus.CONFLICT, "MELEBIHI_BATAS",
                     "Paling banyak " + dipilih.size() + " bulan bisa dibayar (sampai " + batas + ").");
         }
         long jumlah = KalkulatorInfaq.total(dipilih);
-        if (req.jumlahDiharapkan() != null && req.jumlahDiharapkan() != jumlah) {
+        if (jumlahDiharapkan != null && jumlahDiharapkan != jumlah) {
             throw salah(HttpStatus.CONFLICT, "NOMINAL_BERUBAH",
                     "Nominal berubah menjadi Rp" + jumlah + ". Muat ulang kartu infaq lalu periksa kembali.");
         }
-        String catatan = req.catatan() == null || req.catatan().isBlank() ? null : req.catatan().trim();
+        String catatan = catatanMentah == null || catatanMentah.isBlank() ? null : catatanMentah.trim();
 
         KeyHolder key = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("""
                     insert into t_infaq_pembayaran (id_anggota, npa, tanggal_bayar, jumlah, jumlah_bulan, metode, catatan,
                         status, sumber, kd_pw, kd_pd, kd_pc, dicatat_oleh)
-                    values (?, ?, ?, ?, ?, ?, ?, 'MENUNGGU', 'BENDAHARA', ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS);
+                    values (?, ?, ?, ?, ?, ?, ?, 'MENUNGGU', ?, ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, a.id());
             ps.setString(2, a.npa());
-            ps.setDate(3, Date.valueOf(req.tanggalBayar()));
+            ps.setDate(3, Date.valueOf(tanggalBayar));
             ps.setLong(4, jumlah);
             ps.setInt(5, dipilih.size());
             ps.setString(6, metode);
             ps.setString(7, catatan);
-            ps.setString(8, a.kdPw());
-            ps.setString(9, a.kdPd());
-            ps.setString(10, a.kdPc());
-            ps.setString(11, jwt.getSubject());
+            ps.setString(8, sumber);
+            ps.setString(9, a.kdPw());
+            ps.setString(10, a.kdPd());
+            ps.setString(11, a.kdPc());
+            ps.setString(12, oleh);
             return ps;
         }, key);
         long id = key.getKey().longValue();
-        String no = noTransaksi(req.tanggalBayar(), id);
+        String no = noTransaksi(tanggalBayar, id);
         jdbc.update("update t_infaq_pembayaran set no_transaksi = ? where id = ?", no, id);
         try {
             jdbc.batchUpdate("insert into t_infaq_alokasi (id_pembayaran, id_anggota, periode, nominal) values (?, ?, ?, ?)",
@@ -141,14 +202,15 @@ public class PembayaranInfaqService {
         Map<String, Object> baru = new LinkedHashMap<>();
         baru.put("noTransaksi", no);
         baru.put("npa", a.npa());
-        baru.put("tanggalBayar", req.tanggalBayar().toString());
+        baru.put("tanggalBayar", tanggalBayar.toString());
         baru.put("jumlah", jumlah);
         baru.put("periode", dipilih.stream().map(b -> b.periode().toString()).toList());
         baru.put("metode", metode);
+        baru.put("sumber", sumber);
         baru.put("status", "MENUNGGU");
-        audit.catat("PEMBAYARAN", id, "CATAT", null, baru, jwt.getSubject(), ip);
-        log.info("Infaq {} {} Rp{} ({} bulan) dicatat oleh {}", no, a.npa(), jumlah, dipilih.size(), jwt.getSubject());
-        return ambil(id);
+        audit.catat("PEMBAYARAN", id, "CATAT", null, baru, oleh, ip);
+        log.info("Infaq {} {} Rp{} ({} bulan, {}) dicatat oleh {}", no, a.npa(), jumlah, dipilih.size(), sumber, oleh);
+        return id;
     }
 
     @Transactional
@@ -218,6 +280,16 @@ public class PembayaranInfaqService {
         if (!"MENUNGGU".equals(p.status())) {
             throw salah(HttpStatus.CONFLICT, "STATUS_TIDAK_VALID", "Bukti hanya bisa dilampirkan selama pembayaran menunggu verifikasi.");
         }
+        String lama = jdbc.queryForObject("select bukti from t_infaq_pembayaran where id = ?", String.class, id);
+        pasangBukti(id, lama, bacaBukti(file), jwt.getSubject(), ip);
+        return ambil(id);
+    }
+
+    record Berkas(byte[] isi, String tipe) {
+    }
+
+    /** Baca dan periksa bukti transfer: wajib ada, maks 5 MB, JPG/PNG/PDF menurut isinya. */
+    static Berkas bacaBukti(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw salah(HttpStatus.BAD_REQUEST, "BERKAS_KOSONG", "Pilih berkas bukti transfer.");
         }
@@ -234,14 +306,16 @@ public class PembayaranInfaqService {
         if (tipe == null) {
             throw salah(HttpStatus.BAD_REQUEST, "TIPE_BERKAS_TIDAK_VALID", "Bukti harus berupa foto JPG/PNG atau PDF.");
         }
-        String lama = jdbc.queryForObject("select bukti from t_infaq_pembayaran where id = ?", String.class, id);
-        String kunci = "infaq/bukti/" + id + "-" + System.currentTimeMillis() + "." + TIPE_BUKTI.get(tipe);
-        BerkasS3.simpan(storage, kunci, isi, tipe);
+        return new Berkas(isi, tipe);
+    }
+
+    private void pasangBukti(long id, String lama, Berkas b, String oleh, String ip) {
+        String kunci = "infaq/bukti/" + id + "-" + System.currentTimeMillis() + "." + TIPE_BUKTI.get(b.tipe());
+        BerkasS3.simpan(storage, kunci, b.isi(), b.tipe());
         jdbc.update("update t_infaq_pembayaran set bukti = ? where id = ?", kunci, id);
         Map<String, Object> dataLama = new LinkedHashMap<>();
         dataLama.put("bukti", lama);
-        audit.catat("PEMBAYARAN", id, "BUKTI", dataLama, Map.of("bukti", kunci), jwt.getSubject(), ip);
-        return ambil(id);
+        audit.catat("PEMBAYARAN", id, "BUKTI", dataLama, Map.of("bukti", kunci), oleh, ip);
     }
 
     /** Unduh bukti transfer: anggota pemiliknya, atau infaq.read dalam cakupan. */
