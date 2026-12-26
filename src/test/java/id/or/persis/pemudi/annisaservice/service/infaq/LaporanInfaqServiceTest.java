@@ -138,4 +138,14 @@ class LaporanInfaqServiceTest {
         assertThatThrownBy(() -> service.audit(pelapor(), "HAPUS", null, 0, 20))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void sqlAuditTersusunDenganSpasi() {
+        org.mockito.ArgumentCaptor<String> sql = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(jdbc.queryForObject(sql.capture(), eq(Long.class), any(Object[].class))).thenReturn(0L);
+        service.audit(pelapor(), null, null, 0, 20);
+        org.mockito.Mockito.verify(jdbc).query(sql.capture(), any(org.springframework.jdbc.core.RowMapper.class), any(Object[].class));
+        assertThat(sql.getAllValues()).allSatisfy(q -> assertThat(q).contains(" from t_infaq_audit au ").doesNotContain("olehfrom"));
+    }
 }

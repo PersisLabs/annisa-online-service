@@ -170,10 +170,9 @@ public class LaporanInfaqService {
             where.append(" and (lower(p.no_transaksi) like ? or p.npa like ? or au.oleh like ? or lower(a.nama_lengkap) like ?)");
             isi.addAll(List.of(pola, pola, pola, pola));
         }
-        String dari = """
-                 from t_infaq_audit au
-                 left join t_infaq_pembayaran p on au.entitas = 'PEMBAYARAN' and p.id = au.id_entitas
-                 left join t_anggota a on a.id_anggota = p.id_anggota""";
+        String dari = " from t_infaq_audit au"
+                + " left join t_infaq_pembayaran p on au.entitas = 'PEMBAYARAN' and p.id = au.id_entitas"
+                + " left join t_anggota a on a.id_anggota = p.id_anggota";
         Long total = jdbc.queryForObject("select count(*)" + dari + where, Long.class, isi.toArray());
         int ukuran = Math.clamp(size, 1, 100);
         int hal = Math.max(page, 0);
