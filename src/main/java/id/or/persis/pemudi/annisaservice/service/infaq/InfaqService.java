@@ -335,7 +335,8 @@ public class InfaqService {
                 rs.getString("metode"), rs.getString("catatan"), rs.getString("status"), rs.getString("sumber"),
                 rs.getString("nama_pc"), rs.getString("dicatat_oleh"), waktu(rs, "dicatat_pada"),
                 rs.getString("diverifikasi_oleh"), waktu(rs, "diverifikasi_pada"),
-                rs.getString("dibatalkan_oleh"), waktu(rs, "dibatalkan_pada"), rs.getString("alasan"));
+                rs.getString("dibatalkan_oleh"), waktu(rs, "dibatalkan_pada"), rs.getString("alasan"),
+                rs.getString("bukti") != null);
     };
 
     private static LocalDateTime waktu(ResultSet rs, String kolom) throws SQLException {

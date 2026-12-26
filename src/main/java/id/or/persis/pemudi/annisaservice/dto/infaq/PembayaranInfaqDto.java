@@ -20,5 +20,6 @@ public record PembayaranInfaqDto(long id, String noTransaksi, String npa, String
                                  String status, String sumber, String namaPc,
                                  String dicatatOleh, LocalDateTime dicatatPada,
                                  String diverifikasiOleh, LocalDateTime diverifikasiPada,
-                                 String dibatalkanOleh, LocalDateTime dibatalkanPada, String alasan) {
+                                 String dibatalkanOleh, LocalDateTime dibatalkanPada, String alasan,
+                                 boolean adaBukti) {
 }

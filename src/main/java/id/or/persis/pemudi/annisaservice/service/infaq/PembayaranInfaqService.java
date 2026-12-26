@@ -5,6 +5,8 @@ import id.or.persis.pemudi.annisaservice.dto.infaq.PembayaranInfaqDto;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.request.infaq.CatatPembayaranRequest;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService.DataAnggota;
 import id.or.persis.pemudi.annisaservice.service.infaq.KalkulatorInfaq.Bulan;
 import id.or.persis.pemudi.annisaservice.util.Akses;
@@ -20,12 +22,16 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
+import java.io.IOException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,11 +63,16 @@ public class PembayaranInfaqService {
     static final String IZIN_BATAL = "infaq.cancel";
     static final LocalDate TANGGAL_PALING_AWAL = LocalDate.of(2026, 1, 1);
     static final Set<String> METODE = Set.of("TUNAI", "TRANSFER");
+    static final String IZIN_VERIFIKASI = "infaq.verify";
+    static final long MAKS_BUKTI = 5L * 1024 * 1024;
+    static final Map<String, String> TIPE_BUKTI = Map.of("image/jpeg", "jpg", "image/png", "png", "application/pdf", "pdf");
 
     private final JdbcTemplate jdbc;
     private final InfaqService infaqService;
     private final CakupanAnggota cakupanAnggota;
     private final AuditInfaq audit;
+    private final StorageService storage;
+    private final NotifikasiInfaq notifikasi;
 
     @Transactional
     public PembayaranInfaqDto catat(Jwt jwt, CatatPembayaranRequest req, String ip) {
@@ -158,6 +169,103 @@ public class PembayaranInfaqService {
         return ambil(id);
     }
 
+    /** Verifikasi oleh bendahara lain (bukan pencatat): MENUNGGU → TERVERIFIKASI, lalu kabari anggota. */
+    @Transactional
+    public PembayaranInfaqDto verifikasi(Jwt jwt, long id, String ip) {
+        PembayaranInfaqDto p = siapPeriksa(jwt, id);
+        int n = jdbc.update("update t_infaq_pembayaran set status = 'TERVERIFIKASI', diverifikasi_oleh = ?, diverifikasi_pada = now()"
+                + " where id = ? and status = 'MENUNGGU'", jwt.getSubject(), id);
+        if (n == 0) {
+            throw salah(HttpStatus.CONFLICT, "STATUS_BERUBAH", "Pembayaran baru saja diproses pengguna lain. Muat ulang data.");
+        }
+        audit.catat("PEMBAYARAN", id, "VERIFIKASI", Map.of("status", p.status()), Map.of("status", "TERVERIFIKASI"),
+                jwt.getSubject(), ip);
+        log.info("Infaq {} diverifikasi oleh {}", p.noTransaksi(), jwt.getSubject());
+        PembayaranInfaqDto hasil = ambil(id);
+        List<Map<String, Object>> kontak = jdbc.queryForList(
+                "select nama_lengkap, no_telpon, email from t_anggota where npa = ? and deleted_at is null limit 1", hasil.npa());
+        if (!kontak.isEmpty()) {
+            Map<String, Object> k = kontak.getFirst();
+            notifikasi.setelahVerifikasi(new NotifikasiInfaq.Penerima(teks(k.get("nama_lengkap")), teks(k.get("no_telpon")),
+                    teks(k.get("email"))), dataKwitansi(hasil));
+        }
+        return hasil;
+    }
+
+    /** Tolak (beralasan) oleh bendahara lain: MENUNGGU → DITOLAK, bulan kembali belum terbayar. */
+    @Transactional
+    public PembayaranInfaqDto tolak(Jwt jwt, long id, String alasan, String ip) {
+        PembayaranInfaqDto p = siapPeriksa(jwt, id);
+        String a = alasan.trim();
+        int n = jdbc.update("update t_infaq_pembayaran set status = 'DITOLAK', diverifikasi_oleh = ?, diverifikasi_pada = now(),"
+                + " alasan = ? where id = ? and status = 'MENUNGGU'", jwt.getSubject(), a, id);
+        if (n == 0) {
+            throw salah(HttpStatus.CONFLICT, "STATUS_BERUBAH", "Pembayaran baru saja diproses pengguna lain. Muat ulang data.");
+        }
+        jdbc.update("update t_infaq_alokasi set aktif = 0 where id_pembayaran = ?", id);
+        audit.catat("PEMBAYARAN", id, "TOLAK", Map.of("status", p.status()), Map.of("status", "DITOLAK", "alasan", a),
+                jwt.getSubject(), ip);
+        log.info("Infaq {} ditolak oleh {}", p.noTransaksi(), jwt.getSubject());
+        return ambil(id);
+    }
+
+    /** Lampirkan/ganti bukti transfer (JPG/PNG/PDF ≤ 5 MB) selama pembayaran masih menunggu verifikasi. */
+    @Transactional
+    public PembayaranInfaqDto unggahBukti(Jwt jwt, long id, MultipartFile file, String ip) {
+        Akses.wajib(jwt, IZIN_CATAT);
+        PembayaranInfaqDto p = ambil(id);
+        infaqService.wajibDalamCakupan(jwt, infaqService.cariAnggota(p.npa()));
+        if (!"MENUNGGU".equals(p.status())) {
+            throw salah(HttpStatus.CONFLICT, "STATUS_TIDAK_VALID", "Bukti hanya bisa dilampirkan selama pembayaran menunggu verifikasi.");
+        }
+        if (file == null || file.isEmpty()) {
+            throw salah(HttpStatus.BAD_REQUEST, "BERKAS_KOSONG", "Pilih berkas bukti transfer.");
+        }
+        if (file.getSize() > MAKS_BUKTI) {
+            throw salah(HttpStatus.BAD_REQUEST, "BERKAS_TERLALU_BESAR", "Ukuran bukti maksimal 5 MB.");
+        }
+        byte[] isi;
+        try {
+            isi = file.getBytes();
+        } catch (IOException e) {
+            throw salah(HttpStatus.BAD_REQUEST, "BERKAS_TIDAK_TERBACA", "Berkas bukti tidak bisa dibaca.");
+        }
+        String tipe = tipeBukti(isi);
+        if (tipe == null) {
+            throw salah(HttpStatus.BAD_REQUEST, "TIPE_BERKAS_TIDAK_VALID", "Bukti harus berupa foto JPG/PNG atau PDF.");
+        }
+        String lama = jdbc.queryForObject("select bukti from t_infaq_pembayaran where id = ?", String.class, id);
+        String kunci = "infaq/bukti/" + id + "-" + System.currentTimeMillis() + "." + TIPE_BUKTI.get(tipe);
+        BerkasS3.simpan(storage, kunci, isi, tipe);
+        jdbc.update("update t_infaq_pembayaran set bukti = ? where id = ?", kunci, id);
+        Map<String, Object> dataLama = new LinkedHashMap<>();
+        dataLama.put("bukti", lama);
+        audit.catat("PEMBAYARAN", id, "BUKTI", dataLama, Map.of("bukti", kunci), jwt.getSubject(), ip);
+        return ambil(id);
+    }
+
+    /** Unduh bukti transfer: anggota pemiliknya, atau infaq.read dalam cakupan. */
+    @Transactional(readOnly = true)
+    public BerkasS3.Unduhan bukti(Jwt jwt, long id) {
+        PembayaranInfaqDto p = bolehLihat(jwt, id);
+        String kunci = jdbc.queryForObject("select bukti from t_infaq_pembayaran where id = ?", String.class, id);
+        if (kunci == null) {
+            throw salah(HttpStatus.NOT_FOUND, "BUKTI_TIDAK_ADA", "Pembayaran ini belum punya bukti transfer.");
+        }
+        String nama = "Bukti-" + p.noTransaksi() + kunci.substring(kunci.lastIndexOf('.'));
+        return new BerkasS3.Unduhan(nama, BerkasS3.tipeKonten(kunci), BerkasS3.ambil(storage, kunci));
+    }
+
+    /** Kwitansi PDF untuk pembayaran terverifikasi: anggota pemiliknya, atau infaq.read dalam cakupan. */
+    @Transactional(readOnly = true)
+    public BerkasS3.Unduhan kwitansi(Jwt jwt, long id) {
+        PembayaranInfaqDto p = bolehLihat(jwt, id);
+        if (!"TERVERIFIKASI".equals(p.status())) {
+            throw salah(HttpStatus.CONFLICT, "BELUM_TERVERIFIKASI", "Kwitansi tersedia setelah pembayaran diverifikasi.");
+        }
+        return new BerkasS3.Unduhan("Kwitansi-" + p.noTransaksi() + ".pdf", "application/pdf", KwitansiInfaqPdf.buat(dataKwitansi(p)));
+    }
+
     /** Daftar transaksi dalam cakupan (infaq.read), terbaru dulu. */
     @Transactional(readOnly = true)
     public Page<PembayaranInfaqDto> daftar(Jwt jwt, String status, String npa, int page, int size) {
@@ -183,6 +291,61 @@ public class PembayaranInfaqService {
         List<PembayaranInfaqDto> isiHal = jdbc.query(InfaqService.SELECT_PEMBAYARAN + where + " order by p.id desc limit ? offset ?",
                 InfaqService.PEMBAYARAN, arg.toArray());
         return new PageImpl<>(isiHal, PageRequest.of(hal, ukuran), total == null ? 0 : total);
+    }
+
+    /** Syarat verifikasi/tolak: izin infaq.verify, dalam cakupan, masih MENUNGGU, dan bukan pencatatnya sendiri. */
+    private PembayaranInfaqDto siapPeriksa(Jwt jwt, long id) {
+        Akses.wajib(jwt, IZIN_VERIFIKASI);
+        PembayaranInfaqDto p = ambil(id);
+        infaqService.wajibDalamCakupan(jwt, infaqService.cariAnggota(p.npa()));
+        if (!"MENUNGGU".equals(p.status())) {
+            throw salah(HttpStatus.CONFLICT, "STATUS_TIDAK_VALID", "Pembayaran berstatus " + p.status() + " tidak bisa diperiksa lagi.");
+        }
+        if (p.dicatatOleh() != null && p.dicatatOleh().equalsIgnoreCase(jwt.getSubject())) {
+            throw salah(HttpStatus.FORBIDDEN, "PENCATAT_TIDAK_BOLEH_MEMVERIFIKASI",
+                    "Pembayaran harus diperiksa bendahara lain, bukan yang mencatatnya.");
+        }
+        return p;
+    }
+
+    private PembayaranInfaqDto bolehLihat(Jwt jwt, long id) {
+        PembayaranInfaqDto p = ambil(id);
+        if (!p.npa().equalsIgnoreCase(jwt.getSubject())) {
+            Akses.wajib(jwt, InfaqService.IZIN_BACA);
+            infaqService.wajibDalamCakupan(jwt, infaqService.cariAnggota(p.npa()));
+        }
+        return p;
+    }
+
+    KwitansiInfaqPdf.Data dataKwitansi(PembayaranInfaqDto p) {
+        String verifikator = p.diverifikasiOleh();
+        if (verifikator != null) {
+            List<String> nama = jdbc.queryForList("select nama_lengkap from t_anggota where npa = ? limit 1", String.class, verifikator);
+            if (!nama.isEmpty() && nama.getFirst() != null) {
+                verifikator = nama.getFirst() + " (NPA " + verifikator + ")";
+            }
+        }
+        return new KwitansiInfaqPdf.Data(p.noTransaksi(), p.nama(), p.npa(), p.namaPc() == null ? null : "PC " + p.namaPc(),
+                p.tanggalBayar(), p.periode(), p.jumlah(), p.metode(), verifikator,
+                p.diverifikasiPada() != null ? p.diverifikasiPada() : LocalDateTime.now(AturanInfaq.WIB));
+    }
+
+    /** Tipe berkas dari isinya (bukan dari nama/header klien). */
+    static String tipeBukti(byte[] b) {
+        if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') {
+            return "image/png";
+        }
+        if (b.length >= 5 && b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F' && b[4] == '-') {
+            return "application/pdf";
+        }
+        return null;
+    }
+
+    private static String teks(Object o) {
+        return o == null ? null : o.toString().trim();
     }
 
     private PembayaranInfaqDto ambil(long id) {

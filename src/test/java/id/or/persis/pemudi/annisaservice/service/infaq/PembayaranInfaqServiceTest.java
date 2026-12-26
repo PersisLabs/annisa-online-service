@@ -5,6 +5,8 @@ import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.StatusAktif
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.request.infaq.CatatPembayaranRequest;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.anggota.StorageService;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService.DataAnggota;
 import id.or.persis.pemudi.annisaservice.service.infaq.KalkulatorInfaq.Terikat;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.PreparedStatementCreator;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.sql.Date;
@@ -64,6 +67,10 @@ class PembayaranInfaqServiceTest {
     CakupanAnggota cakupan;
     @Mock
     AuditInfaq audit;
+    @Mock
+    StorageService storage;
+    @Mock
+    NotifikasiInfaq notifikasi;
     @InjectMocks
     PembayaranInfaqService service;
 
@@ -80,7 +87,7 @@ class PembayaranInfaqServiceTest {
     private static PembayaranInfaqDto dto(String status) {
         return new PembayaranInfaqDto(7, "INF-202612-000007", "27.0001", "Fulanah Contoh", LocalDate.now(AturanInfaq.WIB),
                 40_000, 2, List.of("2027-01", "2027-02"), "TUNAI", null, status, "BENDAHARA", "Andir",
-                "21.0002", null, null, null, null, null, null);
+                "21.0002", null, null, null, null, null, null, false);
     }
 
     private static CatatPembayaranRequest req(int bulan, Long diharapkan) {
@@ -176,5 +183,92 @@ class PembayaranInfaqServiceTest {
                 .thenReturn(List.of(dto("DIBATALKAN")));
         assertThatThrownBy(() -> service.batal(bendahara(), 7, "Salah input", null))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    private static Jwt verifikator() {
+        return Jwt.withTokenValue("t").header("alg", "HS256").subject("21.0099")
+                .claim("roles", List.of("bendahara_pd"))
+                .claim("permissions", List.of("infaq.read", "infaq.create", "infaq.verify")).build();
+    }
+
+    @Test
+    void verifikasiOlehBendaharaLainMengabariAnggota() {
+        when(jdbc.update(startsWith("update t_infaq_pembayaran set status = 'TERVERIFIKASI'"), eq("21.0099"), eq(7L))).thenReturn(1);
+        when(jdbc.queryForList(startsWith("select nama_lengkap, no_telpon"), eq("27.0001")))
+                .thenReturn(List.of(Map.of("nama_lengkap", "Fulanah Contoh", "no_telpon", "0811", "email", "fulanah@example.com")));
+
+        service.verifikasi(verifikator(), 7, "10.0.0.2");
+
+        verify(audit).catat(eq("PEMBAYARAN"), eq(7L), eq("VERIFIKASI"), any(), any(), eq("21.0099"), eq("10.0.0.2"));
+        verify(notifikasi).setelahVerifikasi(eq(new NotifikasiInfaq.Penerima("Fulanah Contoh", "0811", "fulanah@example.com")), any());
+    }
+
+    @Test
+    void pencatatTidakBolehMemverifikasiCatatannyaSendiri() {
+        Jwt pencatat = Jwt.withTokenValue("t").header("alg", "HS256").subject("21.0002")
+                .claim("roles", List.of("bendahara_pc")).claim("permissions", List.of("infaq.verify")).build();
+        assertThatThrownBy(() -> service.verifikasi(pencatat, 7, null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(notifikasi, never()).setelahVerifikasi(any(), any());
+    }
+
+    @Test
+    void verifikasiYangKeduluanPenggunaLain409() {
+        when(jdbc.update(startsWith("update t_infaq_pembayaran set status = 'TERVERIFIKASI'"), eq("21.0099"), eq(7L))).thenReturn(0);
+        assertThatThrownBy(() -> service.verifikasi(verifikator(), 7, null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    void tolakMelepasBulanDanMencatatAudit() {
+        when(jdbc.update(startsWith("update t_infaq_pembayaran set status = 'DITOLAK'"), eq("21.0099"), eq("Bukti tidak sesuai"), eq(7L)))
+                .thenReturn(1);
+        service.tolak(verifikator(), 7, " Bukti tidak sesuai ", null);
+        verify(jdbc).update("update t_infaq_alokasi set aktif = 0 where id_pembayaran = ?", 7L);
+        verify(audit).catat(eq("PEMBAYARAN"), eq(7L), eq("TOLAK"), any(), any(), eq("21.0099"), isNull());
+    }
+
+    @Test
+    void tipeBuktiDikenaliDariIsiBerkas() {
+        assertThat(PembayaranInfaqService.tipeBukti(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0})).isEqualTo("image/jpeg");
+        assertThat(PembayaranInfaqService.tipeBukti(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})).isEqualTo("image/png");
+        assertThat(PembayaranInfaqService.tipeBukti("%PDF-1.7".getBytes())).isEqualTo("application/pdf");
+        assertThat(PembayaranInfaqService.tipeBukti("<html>".getBytes())).isNull();
+    }
+
+    @Test
+    void unggahBuktiMenolakBerkasSelainFotoAtauPdf() {
+        MockMultipartFile palsu = new MockMultipartFile("file", "bukti.jpg", "image/jpeg", "<script>".getBytes());
+        assertThatThrownBy(() -> service.unggahBukti(bendahara(), 7, palsu, null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(storage, never()).simpan(anyString(), any(), anyString());
+    }
+
+    @Test
+    void unggahBuktiMenyimpanKeS3DanMencatatAudit() {
+        MockMultipartFile png = new MockMultipartFile("file", "bukti.png", "image/png",
+                new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2});
+        service.unggahBukti(bendahara(), 7, png, "10.0.0.1");
+        verify(storage).simpan(startsWith("infaq/bukti/7-"), any(), eq("image/png"));
+        verify(jdbc).update(eq("update t_infaq_pembayaran set bukti = ? where id = ?"), startsWith("infaq/bukti/7-"), eq(7L));
+        verify(audit).catat(eq("PEMBAYARAN"), eq(7L), eq("BUKTI"), any(), any(), eq("21.0002"), eq("10.0.0.1"));
+    }
+
+    @Test
+    void kwitansiHanyaUntukPembayaranTerverifikasi() {
+        assertThatThrownBy(() -> service.kwitansi(bendahara(), 7))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.CONFLICT));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anggotaBolehMengunduhKwitansiSendiri() {
+        when(jdbc.query(eq(InfaqService.SELECT_PEMBAYARAN + " and p.id = ?"), any(RowMapper.class), eq(7L)))
+                .thenReturn(List.of(dto("TERVERIFIKASI")));
+        Jwt anggota = Jwt.withTokenValue("t").header("alg", "HS256").subject("27.0001")
+                .claim("roles", List.of("anggota")).claim("permissions", List.of()).build();
+        BerkasS3.Unduhan u = service.kwitansi(anggota, 7);
+        assertThat(u.tipe()).isEqualTo("application/pdf");
+        assertThat(new String(u.isi(), 0, 5)).isEqualTo("%PDF-");
     }
 }

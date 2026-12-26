@@ -10,6 +10,7 @@ import id.or.persis.pemudi.annisaservice.exception.BusinessException;
 import id.or.persis.pemudi.annisaservice.exception.ResponseBuilder;
 import id.or.persis.pemudi.annisaservice.request.infaq.AlasanRequest;
 import id.or.persis.pemudi.annisaservice.request.infaq.CatatPembayaranRequest;
+import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService;
 import id.or.persis.pemudi.annisaservice.service.infaq.PembayaranInfaqService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,7 +20,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -30,6 +34,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
 
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
@@ -122,6 +129,52 @@ public class InfaqController {
                                                                   @Valid @RequestBody AlasanRequest req, HttpServletRequest http) {
         long start = System.nanoTime();
         return ok(start, pembayaranService.batal(jwt, id, req.alasan(), PendaftaranPublikController.ip(http)));
+    }
+
+    @PostMapping("/pembayaran/{id}/verifikasi")
+    @Operation(summary = "Verifikasi pembayaran infaq oleh bendahara selain pencatat (infaq.verify)")
+    public ResponseEntity<BaseResponse<PembayaranInfaqDto>> verifikasi(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                                                                       HttpServletRequest http) {
+        long start = System.nanoTime();
+        return ok(start, pembayaranService.verifikasi(jwt, id, PendaftaranPublikController.ip(http)));
+    }
+
+    @PostMapping("/pembayaran/{id}/tolak")
+    @Operation(summary = "Tolak pembayaran infaq beserta alasannya (infaq.verify, bukan pencatat)")
+    public ResponseEntity<BaseResponse<PembayaranInfaqDto>> tolak(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                                                                  @Valid @RequestBody AlasanRequest req, HttpServletRequest http) {
+        long start = System.nanoTime();
+        return ok(start, pembayaranService.tolak(jwt, id, req.alasan(), PendaftaranPublikController.ip(http)));
+    }
+
+    @PostMapping(value = "/pembayaran/{id}/bukti", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Lampirkan bukti transfer JPG/PNG/PDF maks 5 MB (infaq.create, selama menunggu verifikasi)")
+    public ResponseEntity<BaseResponse<PembayaranInfaqDto>> unggahBukti(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                                                                        @RequestParam("file") MultipartFile file,
+                                                                        HttpServletRequest http) {
+        long start = System.nanoTime();
+        return ok(start, pembayaranService.unggahBukti(jwt, id, file, PendaftaranPublikController.ip(http)));
+    }
+
+    @GetMapping("/pembayaran/{id}/bukti")
+    @Operation(summary = "Unduh bukti transfer (anggota pemilik, atau infaq.read dalam cakupan)")
+    public ResponseEntity<byte[]> bukti(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return berkas(pembayaranService.bukti(jwt, id));
+    }
+
+    @GetMapping("/pembayaran/{id}/kwitansi")
+    @Operation(summary = "Kwitansi PDF pembayaran terverifikasi (anggota pemilik, atau infaq.read dalam cakupan)")
+    public ResponseEntity<byte[]> kwitansi(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+        return berkas(pembayaranService.kwitansi(jwt, id));
+    }
+
+    private static ResponseEntity<byte[]> berkas(BerkasS3.Unduhan u) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(u.tipe()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(u.nama(), StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(u.isi());
     }
 
     private static <T> ResponseEntity<BaseResponse<T>> ok(long start, T d) {
