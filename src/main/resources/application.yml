@@ -129,6 +129,13 @@ annisa:
       bank: ${INFAQ_REKENING_BANK:}
       nomor: ${INFAQ_REKENING_NOMOR:}
       atas-nama: ${INFAQ_REKENING_NAMA:}
+    # Sakelar semua notifikasi infaq (verifikasi, konfirmasi ke bendahara, pengingat tunggakan).
+    # Bawaan nonaktif: dev memakai salinan data anggota asli, jadi jangan sampai mengirim pesan ke mereka.
+    notifikasi:
+      aktif: ${INFAQ_NOTIFIKASI_AKTIF:false}
+    # Pengingat tunggakan: tanggal 5 setiap bulan pukul 09.00 WIB.
+    pengingat:
+      cron: ${INFAQ_PENGINGAT_CRON:0 0 9 5 * *}
   recaptcha:
     # Secret reCAPTCHA v3 formulir publik; kosong = verifikasi dinonaktifkan.
     secret: ${RECAPTCHA_SECRET:}

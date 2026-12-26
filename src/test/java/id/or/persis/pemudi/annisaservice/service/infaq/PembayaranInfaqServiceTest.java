@@ -335,4 +335,15 @@ class PembayaranInfaqServiceTest {
         verify(jdbc).update("update t_infaq_alokasi set aktif = 0 where id_pembayaran = ?", 7L);
         verify(audit).catat(eq("PEMBAYARAN"), eq(7L), eq("BATAL"), any(), any(), eq("27.0001"), isNull());
     }
+
+    @Test
+    void konfirmasiAnggotaMengabariBendaharaBilaNotifikasiAktif() {
+        if (bulanTersedia() < 2) {
+            return;
+        }
+        when(jdbc.queryForObject(startsWith("select count(*) from t_infaq_pembayaran"), eq(Integer.class), eq("a1"))).thenReturn(0);
+        when(notifikasi.aktif()).thenReturn(true);
+        service.ajukanSaya(anggota(), 1, LocalDate.now(AturanInfaq.WIB), null, 20_000L, pngBukti(), null);
+        verify(notifikasi).konfirmasiBaru(any(), any());
+    }
 }

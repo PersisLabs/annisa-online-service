@@ -103,6 +103,7 @@ disimpan di GitHub environment `dev` (lihat [Deployment](#deployment-dev)).
 | WhatsApp | `WHATSAPP_API_URL`, `WHATSAPP_TOKEN`, `WHATSAPP_IMAGE_URL`, `WHATSAPP_DELAY`, `WHATSAPP_REGISTRATION_URL` |
 | Google Analytics | `ANALYTICS_PROPERTY_ID`, `ANALYTICS_CREDENTIALS` (JSON service account, mentah atau base64), `ANALYTICS_CACHE_MENIT` |
 | Formulir publik | `PUBLIK_BATAS_KIRIM`, `PUBLIK_BATAS_CEK`, `ANNISA_WEB_URL` |
+| Infaq anggota | `INFAQ_REKENING_BANK`, `INFAQ_REKENING_NOMOR`, `INFAQ_REKENING_NAMA` (wajib saat deploy), `INFAQ_NOTIFIKASI_AKTIF` (opsional, bawaan `false`: kwitansi, kabar konfirmasi ke bendahara dan pengingat tunggakan tidak dikirim), `INFAQ_PENGINGAT_CRON` (opsional, bawaan `0 0 9 5 * *` WIB) |
 | Acara | `SEMINAR_*`, `TALKSHOW_*`, `FUNWALK_*`, `MUKTAMAR*` |
 | Monitoring | `SENTRY_DNS` |
 

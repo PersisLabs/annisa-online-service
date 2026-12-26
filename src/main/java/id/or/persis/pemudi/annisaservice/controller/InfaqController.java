@@ -2,6 +2,7 @@ package id.or.persis.pemudi.annisaservice.controller;
 
 import id.or.persis.pemudi.annisaservice.dto.infaq.AuditInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.LaporanInfaqDto;
+import id.or.persis.pemudi.annisaservice.dto.infaq.PengingatInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.RekeningInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.DaftarTagihanDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.KartuInfaqDto;
@@ -16,6 +17,7 @@ import id.or.persis.pemudi.annisaservice.request.infaq.CatatPembayaranRequest;
 import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService;
 import id.or.persis.pemudi.annisaservice.service.infaq.LaporanInfaqService;
+import id.or.persis.pemudi.annisaservice.service.infaq.PengingatInfaq;
 import id.or.persis.pemudi.annisaservice.service.infaq.RekeningInfaq;
 import id.or.persis.pemudi.annisaservice.service.infaq.PembayaranInfaqService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -70,6 +72,7 @@ public class InfaqController {
     private final PembayaranInfaqService pembayaranService;
     private final RekeningInfaq rekeningInfaq;
     private final LaporanInfaqService laporanService;
+    private final PengingatInfaq pengingat;
 
     @GetMapping("/saya")
     @Operation(summary = "Kartu infaq milik anggota yang login")
@@ -132,6 +135,20 @@ public class InfaqController {
                                                                    @RequestParam(defaultValue = "20") int size) {
         long start = System.nanoTime();
         return ok(start, laporanService.audit(jwt, aksi, cari, page, size));
+    }
+
+    @GetMapping("/pengingat")
+    @Operation(summary = "Status pengingat tunggakan dalam cakupan: aktif, jadwal, jumlah calon penerima (infaq.report)")
+    public ResponseEntity<BaseResponse<PengingatInfaqDto.Status>> statusPengingat(@AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        return ok(start, pengingat.status(jwt));
+    }
+
+    @PostMapping("/pengingat/uji")
+    @Operation(summary = "Kirim contoh pengingat tunggakan hanya ke kontak pengguna sendiri (infaq.report)")
+    public ResponseEntity<BaseResponse<PengingatInfaqDto.HasilUji>> ujiPengingat(@AuthenticationPrincipal Jwt jwt) {
+        long start = System.nanoTime();
+        return ok(start, pengingat.uji(jwt));
     }
 
     @GetMapping("/rekening")

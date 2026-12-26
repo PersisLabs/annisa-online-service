@@ -61,4 +61,50 @@ class NotifikasiInfaqTest {
     void namaDiEmailDiloloskan() {
         assertThat(NotifikasiInfaq.surel("<b>X</b>", "Rp20.000", "Januari 2027", "INF-1")).contains("&lt;b&gt;X&lt;/b&gt;");
     }
+
+    private static final id.or.persis.pemudi.annisaservice.dto.infaq.RekeningInfaqDto REK =
+            new id.or.persis.pemudi.annisaservice.dto.infaq.RekeningInfaqDto(true, "Bank Contoh", "1234567890", "PP Contoh");
+
+    @Test
+    void notifikasiNonaktifTidakMengirimKwitansi() {
+        notifikasi.aktif = false;
+        notifikasi.setelahVerifikasi(new NotifikasiInfaq.Penerima("Fulanah Contoh", "0811", "fulanah@example.com"), DATA);
+        verify(wa, never()).sendWelcomeNotification(anyString(), anyString());
+        verify(mail, never()).sendHtmlEmailWithAttachment(anyString(), anyString(), anyString(), anyString(), any(), anyString());
+    }
+
+    @Test
+    void pengingatTerkirimLewatDuaKanal() {
+        String kanal = notifikasi.pengingat(new NotifikasiInfaq.Penerima("Fulanah Contoh", "0811", "fulanah@example.com"),
+                new NotifikasiInfaq.Pengingat("Fulanah Contoh", 2, 30_000, List.of("2027-01", "2027-02"), REK, false));
+        assertThat(kanal).isEqualTo("WA,EMAIL");
+        verify(wa).sendWelcomeNotification(eq("0811"), contains("1234567890"));
+        verify(mail).sendHtmlEmail(eq("fulanah@example.com"), anyString(), contains("Rp30.000"));
+    }
+
+    @Test
+    void contohPengingatDitandai() {
+        String wa = NotifikasiInfaq.pesanPengingat(new NotifikasiInfaq.Pengingat("Fulanah", 1, 15_000, List.of("2027-01"), REK, true),
+                "https://contoh.test");
+        assertThat(wa).startsWith("[CONTOH PENGINGAT]").contains("https://contoh.test/infaq-saya").contains("Januari 2027");
+    }
+
+    @Test
+    void konfirmasiBaruKeSemuaBendaharaBilaAktif() {
+        notifikasi.aktif = true;
+        id.or.persis.pemudi.annisaservice.dto.infaq.PembayaranInfaqDto p = new id.or.persis.pemudi.annisaservice.dto.infaq.PembayaranInfaqDto(
+                7, "INF-202701-000007", "27.0001", "Fulanah Contoh", LocalDate.of(2027, 1, 5), 15_000, 1, List.of("2027-01"),
+                "TRANSFER", null, "MENUNGGU", "ANGGOTA", "Andir", "27.0001", null, null, null, null, null, null, true);
+        notifikasi.konfirmasiBaru(List.of(new NotifikasiInfaq.Penerima("Bendahara A", "0812", null),
+                new NotifikasiInfaq.Penerima("Bendahara B", null, "b@example.com")), p);
+        verify(wa).sendWelcomeNotification(eq("0812"), contains("INF-202701-000007"));
+        verify(mail).sendHtmlEmail(eq("b@example.com"), contains("INF-202701-000007"), contains("/keuangan/verifikasi"));
+    }
+
+    @Test
+    void konfirmasiBaruDiamBilaNonaktif() {
+        notifikasi.aktif = false;
+        notifikasi.konfirmasiBaru(List.of(new NotifikasiInfaq.Penerima("Bendahara A", "0812", null)), null);
+        verify(wa, never()).sendWelcomeNotification(anyString(), anyString());
+    }
 }

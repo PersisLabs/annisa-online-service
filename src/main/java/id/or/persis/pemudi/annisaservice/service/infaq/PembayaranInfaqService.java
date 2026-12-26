@@ -115,7 +115,30 @@ public class PembayaranInfaqService {
         }
         long id = simpan(a, jumlahBulan, tanggalBayar, "TRANSFER", catatan, jumlahDiharapkan, "ANGGOTA", jwt.getSubject(), ip);
         pasangBukti(id, null, b, jwt.getSubject(), ip);
-        return ambil(id);
+        PembayaranInfaqDto hasil = ambil(id);
+        if (notifikasi.aktif()) {
+            notifikasi.konfirmasiBaru(bendahara(a), hasil);
+        }
+        return hasil;
+    }
+
+    /** Bendahara aktif yang wilayahnya mencakup anggota: PP semua, PW/PD/PC sesuai wilayah akunnya (rantai PC → PD → PW). */
+    List<NotifikasiInfaq.Penerima> bendahara(DataAnggota anggota) {
+        return jdbc.query("""
+                select distinct a.npa, a.nama_lengkap, a.no_telpon, coalesce(nullif(l.email, ''), a.email) as email
+                from t_role_user ru
+                join t_role r on r.id_role = ru.role_id and r.deleted = 0
+                join t_login l on l.id_login = ru.user_id and l.status_aktif = 1
+                join t_anggota a on a.npa = l.npa and a.deleted_at is null
+                left join t_pc c on c.kd_pc = a.pc left join t_pd d on d.kd_pd = c.kd_pd
+                where a.npa <> ? and (r.name = 'bendahara_pp' or (r.name = 'bendahara_pw' and d.kd_pw = ?)
+                   or (r.name = 'bendahara_pd' and c.kd_pd = ?) or (r.name = 'bendahara_pc' and a.pc = ?))""",
+                (rs, i) -> new NotifikasiInfaq.Penerima(rs.getString("nama_lengkap"), rs.getString("no_telpon"), rs.getString("email")),
+                anggota.npa(), nol(anggota.kdPw()), nol(anggota.kdPd()), nol(anggota.kdPc()));
+    }
+
+    private static String nol(String s) {
+        return s == null || s.isBlank() ? "\u0000" : s;
     }
 
     /** Anggota membatalkan konfirmasinya sendiri selama masih menunggu verifikasi. */
