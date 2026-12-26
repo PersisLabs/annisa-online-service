@@ -1,5 +1,6 @@
 package id.or.persis.pemudi.annisaservice.controller;
 
+import id.or.persis.pemudi.annisaservice.dto.infaq.RekeningInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.DaftarTagihanDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.KartuInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.KewajibanInfaqDto;
@@ -12,6 +13,7 @@ import id.or.persis.pemudi.annisaservice.request.infaq.AlasanRequest;
 import id.or.persis.pemudi.annisaservice.request.infaq.CatatPembayaranRequest;
 import id.or.persis.pemudi.annisaservice.service.berkas.BerkasS3;
 import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService;
+import id.or.persis.pemudi.annisaservice.service.infaq.RekeningInfaq;
 import id.or.persis.pemudi.annisaservice.service.infaq.PembayaranInfaqService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -61,6 +63,14 @@ public class InfaqController {
 
     private final InfaqService service;
     private final PembayaranInfaqService pembayaranService;
+    private final RekeningInfaq rekeningInfaq;
+
+    @GetMapping("/rekening")
+    @Operation(summary = "Rekening tujuan transfer infaq (satu rekening PP Pemudi PERSIS)")
+    public ResponseEntity<BaseResponse<RekeningInfaqDto>> rekening() {
+        long start = System.nanoTime();
+        return ok(start, rekeningInfaq.rekening());
+    }
 
     @GetMapping("/tarif")
     @Operation(summary = "Riwayat tarif infaq bulanan beserta tanggal berlakunya")

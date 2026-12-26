@@ -123,6 +123,12 @@ jwt:
 annisa:
   # Alamat web untuk teks notifikasi.
   web-url: ${ANNISA_WEB_URL:https://annisaonline.id}
+  # Rekening tujuan transfer infaq anggota (satu rekening PP); diisi dari variabel GitHub environment.
+  infaq:
+    rekening:
+      bank: ${INFAQ_REKENING_BANK:}
+      nomor: ${INFAQ_REKENING_NOMOR:}
+      atas-nama: ${INFAQ_REKENING_NAMA:}
   recaptcha:
     # Secret reCAPTCHA v3 formulir publik; kosong = verifikasi dinonaktifkan.
     secret: ${RECAPTCHA_SECRET:}
