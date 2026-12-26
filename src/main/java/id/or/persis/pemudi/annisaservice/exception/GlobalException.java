@@ -3,6 +3,8 @@ package id.or.persis.pemudi.annisaservice.exception;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.log4j.Log4j2;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -43,6 +46,29 @@ import java.util.stream.Collectors;
 public class GlobalException extends ResponseEntityExceptionHandler {
 
     public static final String ROOT_CAUSE = "\n rootCause : ";
+    static final String PESAN_SERVER = "Terjadi kesalahan pada server. Coba lagi beberapa saat atau hubungi admin sistem dengan kode %s.";
+    static final String PESAN_BENTROK = "Data tidak bisa disimpan karena bertentangan dengan data lain (mis. sudah ada atau masih dipakai). "
+            + "Muat ulang lalu coba lagi.";
+
+    /** Galat internal: detail lengkap hanya di log, pengguna menerima pesan umum dengan kode referensi yang sama. */
+    static ResponseEntity<Object> galatServer(Exception ex) {
+        String ref = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        log.error("Galat server [ref {}]", ref, ex);
+        return ResponseEntityBuilder.build(new ApiError(LocalDateTime.now(), HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error",
+                null, Collections.singletonList(PESAN_SERVER.formatted(ref))));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Bentrok data: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntityBuilder.build(new ApiError(LocalDateTime.now(), HttpStatus.CONFLICT, "Conflict", null,
+                Collections.singletonList(PESAN_BENTROK)));
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<Object> handleDataAccess(DataAccessException ex) {
+        return galatServer(ex);
+    }
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Object> handleBusinessException(BusinessException ex) {
@@ -108,7 +134,7 @@ public class GlobalException extends ResponseEntityExceptionHandler {
             errors.add(String.format("Field '%s': Invalid value '%s' for type %s",
                     fieldName, value, targetType));
         } else {
-            errors.add("Malformed JSON: " + mostSpecificCause.getMessage());
+            errors.add("Format data permintaan tidak valid.");
         }
 
         ApiError apiError = new ApiError(
@@ -154,7 +180,7 @@ public class GlobalException extends ResponseEntityExceptionHandler {
                 HttpStatus.FORBIDDEN,
                 "Access Denied",
                 null,
-                Collections.singletonList(ex.getMessage())
+                Collections.singletonList("Akses ditolak.")
         );
 
         return ResponseEntityBuilder.build(apiError);
@@ -180,18 +206,7 @@ public class GlobalException extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({Exception.class})
     public ResponseEntity<Object> handleAll(Exception ex) {
-
-        log.error(ROOT_CAUSE, ex);
-
-        ApiError apiError = new ApiError(
-                LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST,
-                "Error occurred",
-                null,
-                Collections.singletonList(ex.getLocalizedMessage()));
-
-        return ResponseEntityBuilder.build(apiError);
-
+        return galatServer(ex);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -234,21 +249,12 @@ public class GlobalException extends ResponseEntityExceptionHandler {
     @ExceptionHandler(value = {SdkClientException.class, S3Exception.class, NoSuchKeyException.class})
     protected ResponseEntity<Object> handleAmazonException(Exception ex) {
         log.error(ROOT_CAUSE, ex);
-
-        String errorMessage = ex.getMessage();
-        if (ex instanceof NoSuchKeyException) {
-            errorMessage = "FILE NOT FOUND";
-        } else if (ex instanceof S3Exception) {
-            errorMessage = "S3 ERROR: " + errorMessage;
-        }
-
-        ApiError err = new ApiError(
-                LocalDateTime.now(),
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "ERROR ",
-                null,
-                Collections.singletonList(errorMessage));
-
+        boolean tidakAda = ex instanceof NoSuchKeyException || (ex instanceof S3Exception s3 && s3.statusCode() == 404);
+        ApiError err = tidakAda
+                ? new ApiError(LocalDateTime.now(), HttpStatus.NOT_FOUND, "Not Found", null,
+                Collections.singletonList("Berkas tidak ditemukan di penyimpanan."))
+                : new ApiError(LocalDateTime.now(), HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", null,
+                Collections.singletonList("Penyimpanan berkas sedang tidak dapat diakses. Hubungi admin sistem."));
         return ResponseEntityBuilder.build(err);
     }
 }
