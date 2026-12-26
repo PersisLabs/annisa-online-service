@@ -1,15 +1,15 @@
 package id.or.persis.pemudi.annisaservice.service.infaq;
 
 import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
+import id.or.persis.pemudi.annisaservice.dto.infaq.DaftarTagihanDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.JedaInfaqDto;
+import id.or.persis.pemudi.annisaservice.dto.infaq.KartuInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.KewajibanInfaqDto;
 import id.or.persis.pemudi.annisaservice.dto.infaq.TarifInfaqDto;
-import id.or.persis.pemudi.annisaservice.entity.anggota.Anggota;
 import id.or.persis.pemudi.annisaservice.entity.anggota.enumerations.StatusAktif;
-import id.or.persis.pemudi.annisaservice.entity.jamiyyah.Cabang;
 import id.or.persis.pemudi.annisaservice.exception.BusinessException;
-import id.or.persis.pemudi.annisaservice.repository.anggota.AnggotaRepository;
 import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService.DataAnggota;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,17 +20,19 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.when;
@@ -52,13 +54,12 @@ class InfaqServiceTest {
     @Mock
     JdbcTemplate jdbc;
     @Mock
-    AnggotaRepository repo;
-    @Mock
     CakupanAnggota cakupan;
     @InjectMocks
     InfaqService service;
 
-    private Anggota anggota;
+    private static final DataAnggota FULANAH = new DataAnggota("a1", "27.0001", "Fulanah Contoh", "default.png",
+            StatusAktif.ACTIVE, LocalDate.of(2027, 1, 1), "PW001", "PD001", "PC002", "Jawa Barat", "Bandung", "Andir");
 
     private static Jwt jwt(String npa, List<String> roles, List<String> permissions) {
         return Jwt.withTokenValue("t").header("alg", "HS256").subject(npa)
@@ -68,14 +69,8 @@ class InfaqServiceTest {
     @BeforeEach
     @SuppressWarnings("unchecked")
     void siapkan() {
-        anggota = new Anggota();
-        anggota.setId("a1");
-        anggota.setNpa("27.0001");
-        anggota.setNama("Fulanah Contoh");
-        anggota.setStatusAktif(StatusAktif.ACTIVE);
-        anggota.setTanggalMulaiInfaq(LocalDate.of(2027, 1, 1));
-        anggota.setPc(Cabang.builder().kdPc("PC002").kdPd("PD001").build());
-        when(repo.findByNpaAndDeletedAtIsNull("27.0001")).thenReturn(Optional.of(anggota));
+        when(jdbc.query(eq(InfaqService.SELECT_ANGGOTA + " and a.npa = ?"), any(RowMapper.class), eq("27.0001")))
+                .thenReturn(List.of(FULANAH));
         when(jdbc.query(startsWith("select id, nominal"), any(RowMapper.class)))
                 .thenReturn(List.of(new TarifInfaqDto(1, 20_000, LocalDate.of(2027, 1, 1), "Infaq anggota bulanan")));
         when(jdbc.query(startsWith("select id, mulai"), any(RowMapper.class), eq("a1"))).thenReturn(List.of());
@@ -94,6 +89,7 @@ class InfaqServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void jedaMengurangiBulanWajib() {
         when(jdbc.query(startsWith("select id, mulai"), any(RowMapper.class), eq("a1")))
                 .thenReturn(List.of(new JedaInfaqDto(9, LocalDate.of(2027, 1, 1), null, "Status MENINGGAL")));
@@ -112,15 +108,22 @@ class InfaqServiceTest {
     @Test
     void bendaharaDiLuarCakupanDitolak() {
         when(cakupan.dari(any())).thenReturn(CakupanWilayah.builder().tingkat("PC").pc("PC009").build());
-        assertThatThrownBy(() -> service.kewajiban(jwt("21.0002", List.of("bendahara_pc"), List.of("infaq.read")), "27.0001", null))
+        assertThatThrownBy(() -> service.kartu(jwt("21.0002", List.of("bendahara_pc"), List.of("infaq.read")), "27.0001"))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
     }
 
     @Test
-    void bendaharaDalamCakupanBoleh() {
+    void kartuMenampilkanBulanSampaiBatasDiMuka() {
         when(cakupan.dari(any())).thenReturn(CakupanWilayah.builder().tingkat("PC").pc("PC002").build());
-        KewajibanInfaqDto d = service.kewajiban(jwt("21.0002", List.of("bendahara_pc"), List.of("infaq.read")), "27.0001", null);
-        assertThat(d.npa()).isEqualTo("27.0001");
+        KartuInfaqDto k = service.kartu(jwt("21.0002", List.of("bendahara_pc"), List.of("infaq.read")), "27.0001");
+        YearMonth batas = AturanInfaq.bulanIni().plusMonths(12);
+        assertThat(k.batasBayarDiMuka()).isEqualTo(batas.toString());
+        assertThat(k.tarifBerlaku()).isEqualTo(20_000);
+        assertThat(k.bulan()).allMatch(b -> "TUNGGAK".equals(b.status()) || "MENDATANG".equals(b.status()));
+        assertThat(k.ringkasan().bisaDibayar()).isEqualTo(k.bulan().size());
+        if (!batas.isBefore(YearMonth.of(2027, 1))) {
+            assertThat(k.bulan().getLast().periode()).isEqualTo(batas.toString());
+        }
     }
 
     @Test
@@ -128,5 +131,45 @@ class InfaqServiceTest {
         assertThatThrownBy(() -> service.kewajiban(jwt("27.0001", List.of("anggota"), List.of()), "27.0001",
                 AturanInfaq.bulanIni().plusMonths(13)))
                 .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tagihanMemfilterCakupanStatusDanHalaman() {
+        when(cakupan.dari(any())).thenReturn(CakupanWilayah.builder().tingkat("PC").pc("PC002").build());
+        DataAnggota meninggal = new DataAnggota("a2", "27.0002", "Hasanah Contoh", "default.png", StatusAktif.MENINGGAL,
+                LocalDate.of(2027, 1, 1), "PW001", "PD001", "PC002", null, null, null);
+        List<Object[]> argumen = new ArrayList<>();
+        when(jdbc.query(startsWith(InfaqService.SELECT_ANGGOTA), any(RowMapper.class), any(Object[].class))).thenAnswer(i -> {
+            argumen.add(java.util.Arrays.copyOfRange(i.getArguments(), 2, i.getArguments().length));
+            return List.of(FULANAH, meninggal);
+        });
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(40_000L);
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(2);
+
+        DaftarTagihanDto d = service.tagihan(jwt("21.0002", List.of("bendahara_pc"), List.of("infaq.read")),
+                null, null, null, null, "TIDAK_WAJIB", 0, 20);
+
+        assertThat(argumen.getFirst()).containsExactly("PC002");
+        assertThat(d.ringkasan().anggota()).isEqualTo(2);
+        assertThat(d.ringkasan().wajib()).isEqualTo(1);
+        assertThat(d.ringkasan().diterimaBulanIni()).isEqualTo(40_000);
+        assertThat(d.ringkasan().menungguVerifikasi()).isEqualTo(2);
+        assertThat(d.total()).isEqualTo(1);
+        assertThat(d.isi()).extracting(DaftarTagihanDto.Baris::npa).containsExactly("27.0002");
+    }
+
+    @Test
+    void tagihanButuhIzinBaca() {
+        assertThatThrownBy(() -> service.tagihan(jwt("21.0002", List.of("anggota"), List.of()), null, null, null, null, null, 0, 20))
+                .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    void cakupanSqlTanpaKodeTidakMencakupApaPun() {
+        List<Object> isi = new ArrayList<>();
+        assertThat(InfaqService.cakupanSql(CakupanWilayah.builder().tingkat("PP").build(), isi)).isEmpty();
+        assertThat(InfaqService.cakupanSql(CakupanWilayah.builder().tingkat("PD").build(), isi)).isEqualTo(" and a.pd = ?");
+        assertThat(isi).containsExactly("\u0000");
     }
 }

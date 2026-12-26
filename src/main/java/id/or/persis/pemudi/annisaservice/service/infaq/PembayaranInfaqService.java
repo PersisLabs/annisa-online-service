@@ -1,0 +1,200 @@
+package id.or.persis.pemudi.annisaservice.service.infaq;
+
+import id.or.persis.pemudi.annisaservice.dto.auth.CakupanWilayah;
+import id.or.persis.pemudi.annisaservice.dto.infaq.PembayaranInfaqDto;
+import id.or.persis.pemudi.annisaservice.exception.BusinessException;
+import id.or.persis.pemudi.annisaservice.request.infaq.CatatPembayaranRequest;
+import id.or.persis.pemudi.annisaservice.service.anggota.CakupanAnggota;
+import id.or.persis.pemudi.annisaservice.service.infaq.InfaqService.DataAnggota;
+import id.or.persis.pemudi.annisaservice.service.infaq.KalkulatorInfaq.Bulan;
+import id.or.persis.pemudi.annisaservice.util.Akses;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j2;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Created by IntelliJ IDEA.
+ * Project : annisa-online-service
+ * User: hendisantika
+ * Email: hendisantika@gmail.com
+ * Telegram : @hendisantika34
+ * Link : s.id/hendisantika
+ * Date: 26/12/26
+ * Time: 13.58
+ */
+/**
+ * Pencatatan & pembatalan pembayaran infaq. Pembayaran dialokasikan ke bulan wajib tertua yang belum terbayar;
+ * nominal dihitung server dari tarif tiap bulan. Tidak ada edit/hapus: koreksi lewat pembatalan beralasan.
+ */
+@Log4j2
+@Service
+@RequiredArgsConstructor
+public class PembayaranInfaqService {
+
+    static final String IZIN_CATAT = "infaq.create";
+    static final String IZIN_BATAL = "infaq.cancel";
+    static final LocalDate TANGGAL_PALING_AWAL = LocalDate.of(2026, 1, 1);
+    static final Set<String> METODE = Set.of("TUNAI", "TRANSFER");
+
+    private final JdbcTemplate jdbc;
+    private final InfaqService infaqService;
+    private final CakupanAnggota cakupanAnggota;
+    private final AuditInfaq audit;
+
+    @Transactional
+    public PembayaranInfaqDto catat(Jwt jwt, CatatPembayaranRequest req, String ip) {
+        Akses.wajib(jwt, IZIN_CATAT);
+        String metode = req.metode().trim().toUpperCase(Locale.ROOT);
+        if (!METODE.contains(metode)) {
+            throw salah(HttpStatus.BAD_REQUEST, "METODE_TIDAK_VALID", "Metode pembayaran harus TUNAI atau TRANSFER.");
+        }
+        LocalDate hariIni = LocalDate.now(AturanInfaq.WIB);
+        if (req.tanggalBayar().isAfter(hariIni) || req.tanggalBayar().isBefore(TANGGAL_PALING_AWAL)) {
+            throw salah(HttpStatus.BAD_REQUEST, "TANGGAL_TIDAK_VALID", "Tanggal bayar tidak boleh di masa depan atau sebelum 2026.");
+        }
+        DataAnggota a = infaqService.cariAnggota(req.npa().trim());
+        infaqService.wajibDalamCakupan(jwt, a);
+        // Kunci baris anggota agar dua pencatatan bersamaan tidak memilih bulan yang sama.
+        jdbc.queryForList("select id_anggota from t_anggota where id_anggota = ? for update", a.id());
+
+        YearMonth bulanIni = AturanInfaq.bulanIni();
+        YearMonth batas = bulanIni.plusMonths(InfaqService.MAKS_BULAN_DI_MUKA);
+        List<Bulan> wajib = KalkulatorInfaq.kewajiban(YearMonth.from(a.mulai()), batas,
+                InfaqService.keJeda(infaqService.jedaDto(a.id())), infaqService.tarifKalkulator());
+        List<Bulan> dipilih = KalkulatorInfaq.pilihUntukBayar(wajib, infaqService.alokasi(a.id()).keySet(), req.jumlahBulan());
+        if (dipilih.isEmpty()) {
+            throw salah(HttpStatus.CONFLICT, "TIDAK_ADA_TAGIHAN",
+                    "Tidak ada bulan yang bisa dibayar sampai " + batas + " (sudah terbayar atau sedang tidak wajib infaq).");
+        }
+        if (dipilih.size() < req.jumlahBulan()) {
+            throw salah(HttpStatus.CONFLICT, "MELEBIHI_BATAS",
+                    "Paling banyak " + dipilih.size() + " bulan bisa dibayar (sampai " + batas + ").");
+        }
+        long jumlah = KalkulatorInfaq.total(dipilih);
+        if (req.jumlahDiharapkan() != null && req.jumlahDiharapkan() != jumlah) {
+            throw salah(HttpStatus.CONFLICT, "NOMINAL_BERUBAH",
+                    "Nominal berubah menjadi Rp" + jumlah + ". Muat ulang kartu infaq lalu periksa kembali.");
+        }
+        String catatan = req.catatan() == null || req.catatan().isBlank() ? null : req.catatan().trim();
+
+        KeyHolder key = new GeneratedKeyHolder();
+        jdbc.update(con -> {
+            PreparedStatement ps = con.prepareStatement("""
+                    insert into t_infaq_pembayaran (id_anggota, npa, tanggal_bayar, jumlah, jumlah_bulan, metode, catatan,
+                        status, sumber, kd_pw, kd_pd, kd_pc, dicatat_oleh)
+                    values (?, ?, ?, ?, ?, ?, ?, 'MENUNGGU', 'BENDAHARA', ?, ?, ?, ?)""", Statement.RETURN_GENERATED_KEYS);
+            ps.setString(1, a.id());
+            ps.setString(2, a.npa());
+            ps.setDate(3, Date.valueOf(req.tanggalBayar()));
+            ps.setLong(4, jumlah);
+            ps.setInt(5, dipilih.size());
+            ps.setString(6, metode);
+            ps.setString(7, catatan);
+            ps.setString(8, a.kdPw());
+            ps.setString(9, a.kdPd());
+            ps.setString(10, a.kdPc());
+            ps.setString(11, jwt.getSubject());
+            return ps;
+        }, key);
+        long id = key.getKey().longValue();
+        String no = noTransaksi(req.tanggalBayar(), id);
+        jdbc.update("update t_infaq_pembayaran set no_transaksi = ? where id = ?", no, id);
+        try {
+            jdbc.batchUpdate("insert into t_infaq_alokasi (id_pembayaran, id_anggota, periode, nominal) values (?, ?, ?, ?)",
+                    dipilih.stream().map(b -> new Object[]{id, a.id(), Date.valueOf(b.periode().atDay(1)), b.nominal()}).toList());
+        } catch (DuplicateKeyException e) {
+            throw salah(HttpStatus.CONFLICT, "BULAN_SUDAH_DIBAYAR", "Sebagian bulan baru saja dibayar. Muat ulang kartu infaq.");
+        }
+        Map<String, Object> baru = new LinkedHashMap<>();
+        baru.put("noTransaksi", no);
+        baru.put("npa", a.npa());
+        baru.put("tanggalBayar", req.tanggalBayar().toString());
+        baru.put("jumlah", jumlah);
+        baru.put("periode", dipilih.stream().map(b -> b.periode().toString()).toList());
+        baru.put("metode", metode);
+        baru.put("status", "MENUNGGU");
+        audit.catat("PEMBAYARAN", id, "CATAT", null, baru, jwt.getSubject(), ip);
+        log.info("Infaq {} {} Rp{} ({} bulan) dicatat oleh {}", no, a.npa(), jumlah, dipilih.size(), jwt.getSubject());
+        return ambil(id);
+    }
+
+    @Transactional
+    public PembayaranInfaqDto batal(Jwt jwt, long id, String alasan, String ip) {
+        Akses.wajib(jwt, IZIN_BATAL);
+        PembayaranInfaqDto p = ambil(id);
+        infaqService.wajibDalamCakupan(jwt, infaqService.cariAnggota(p.npa()));
+        if (!"MENUNGGU".equals(p.status()) && !"TERVERIFIKASI".equals(p.status())) {
+            throw salah(HttpStatus.CONFLICT, "STATUS_TIDAK_VALID", "Pembayaran berstatus " + p.status() + " tidak bisa dibatalkan.");
+        }
+        String a = alasan.trim();
+        jdbc.update("update t_infaq_pembayaran set status = 'DIBATALKAN', dibatalkan_oleh = ?, dibatalkan_pada = now(), alasan = ?"
+                + " where id = ?", jwt.getSubject(), a, id);
+        jdbc.update("update t_infaq_alokasi set aktif = 0 where id_pembayaran = ?", id);
+        audit.catat("PEMBAYARAN", id, "BATAL", Map.of("status", p.status()), Map.of("status", "DIBATALKAN", "alasan", a),
+                jwt.getSubject(), ip);
+        log.info("Infaq {} dibatalkan oleh {}", p.noTransaksi(), jwt.getSubject());
+        return ambil(id);
+    }
+
+    /** Daftar transaksi dalam cakupan (infaq.read), terbaru dulu. */
+    @Transactional(readOnly = true)
+    public Page<PembayaranInfaqDto> daftar(Jwt jwt, String status, String npa, int page, int size) {
+        Akses.wajib(jwt, InfaqService.IZIN_BACA);
+        CakupanWilayah c = cakupanAnggota.dari(jwt);
+        List<Object> isi = new ArrayList<>();
+        StringBuilder where = new StringBuilder(InfaqService.cakupanSql(c, isi));
+        if (status != null && !status.isBlank()) {
+            where.append(" and p.status = ?");
+            isi.add(status.trim().toUpperCase(Locale.ROOT));
+        }
+        if (npa != null && !npa.isBlank()) {
+            where.append(" and p.npa = ?");
+            isi.add(npa.trim());
+        }
+        int ukuran = Math.clamp(size, 1, 100);
+        int hal = Math.max(page, 0);
+        Long total = jdbc.queryForObject("select count(*) from t_infaq_pembayaran p join t_anggota a on a.id_anggota = p.id_anggota"
+                + " where 1 = 1" + where, Long.class, isi.toArray());
+        List<Object> arg = new ArrayList<>(isi);
+        arg.add(ukuran);
+        arg.add((long) hal * ukuran);
+        List<PembayaranInfaqDto> isiHal = jdbc.query(InfaqService.SELECT_PEMBAYARAN + where + " order by p.id desc limit ? offset ?",
+                InfaqService.PEMBAYARAN, arg.toArray());
+        return new PageImpl<>(isiHal, PageRequest.of(hal, ukuran), total == null ? 0 : total);
+    }
+
+    private PembayaranInfaqDto ambil(long id) {
+        return jdbc.query(InfaqService.SELECT_PEMBAYARAN + " and p.id = ?", InfaqService.PEMBAYARAN, id).stream().findFirst()
+                .orElseThrow(() -> salah(HttpStatus.NOT_FOUND, "PEMBAYARAN_TIDAK_DITEMUKAN", "Pembayaran infaq tidak ditemukan."));
+    }
+
+    static String noTransaksi(LocalDate tanggal, long id) {
+        return String.format("INF-%d%02d-%06d", tanggal.getYear(), tanggal.getMonthValue(), id);
+    }
+
+    private static BusinessException salah(HttpStatus s, String kode, String pesan) {
+        return new BusinessException(s, kode, pesan);
+    }
+}
