@@ -336,6 +336,15 @@ class AnggotaServiceTest {
     }
 
     @Test
+    void bendaharaBolehMelihatFotoDalamCakupanTapiTidakMengganti() {
+        when(repo.findByNpaAndDeletedAtIsNull("24.0001")).thenReturn(Optional.of(anggota("a1", "24.0001", "PC002")));
+        when(cakupan.dari(any())).thenReturn(PC002);
+        Jwt bendahara = jwt("21.0002", List.of("bendahara_pc"), List.of("infaq.read"));
+        service.wajibAksesFoto(bendahara, "24.0001", false);
+        ditolak(() -> service.wajibAksesFoto(bendahara, "24.0001", true), HttpStatus.FORBIDDEN, "tidak memiliki akses");
+    }
+
+    @Test
     void ubahNpaDitolak() {
         when(repo.findById("a1")).thenReturn(Optional.of(anggota("a1", "24.0001", "PC002")));
         when(cakupan.dari(any())).thenReturn(PC002);

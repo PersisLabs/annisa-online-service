@@ -314,7 +314,10 @@ public class AnggotaService {
         if (diriSendiri(jwt, a)) {
             return;
         }
-        Akses.wajibSalahSatu(jwt, ubah ? IZIN_UBAH : IZIN_BACA);
+        // Bendahara (infaq.read) boleh melihat foto anggota dalam cakupannya untuk daftar & kartu infaq.
+        if (!(!ubah && Akses.boleh(jwt, "infaq.read"))) {
+            Akses.wajibSalahSatu(jwt, ubah ? IZIN_UBAH : IZIN_BACA);
+        }
         CakupanAnggota.wajibMencakup(cakupanAnggota.dari(jwt), a);
     }
 
