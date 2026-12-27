@@ -17,7 +17,7 @@
         <java.version>25</java.version>
         <lombok.version>1.18.48</lombok.version>
         <spring-cloud.version>2026.0.1</spring-cloud.version>
-        <aws.sdk.version>2.61.4</aws.sdk.version>
+        <aws.sdk.version>2.61.7</aws.sdk.version>
     </properties>
     <dependencies>
         <!-- Token service account untuk Google Analytics Data API (GA4), dipanggil lewat REST. -->
