@@ -131,7 +131,7 @@ jobs:
           set -- dist/*.jar; jar="$1"
           mkdir pkg && cp "$jar" pkg/app.jar && cp docker/Dockerfile pkg/Dockerfile
           image="$REGISTRY/$ECR_REPOSITORY:$TAG"
-          docker build --pull --build-arg JAR_FILE=app.jar \
+          docker build --provenance=false --sbom=false --pull --build-arg JAR_FILE=app.jar \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
             -t "$image" pkg
